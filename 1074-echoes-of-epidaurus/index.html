@@ -1,0 +1,938 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Echoes of Epidaurus</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --marble: #fbf6eb;
+      --marble-deep: #efe4cc;
+      --limestone: #dfd0b1;
+      --ink: #242936;
+      --ink-soft: #4e5668;
+      --aegean: #1b5e7a;
+      --aegean-light: #2b82a3;
+      --terracotta: #b84a2d;
+      --terracotta-dark: #8f341c;
+      --gold: #d69a2c;
+      --gold-bright: #f4c65c;
+      --olive: #486b3f;
+      --danger: #d93838;
+      --shadow: 0 8px 24px rgba(24, 32, 46, 0.24);
+      --border-gold: 2px solid rgba(186, 142, 66, 0.72);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #2f6c94;
+      font-family: 'VarelaRound', system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+    }
+
+    #game-root {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #phaser-container {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    #phaser-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay container */
+    #ui-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Typography helpers */
+    .font-display {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    /* Title Screen Overlay */
+    #title-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 42%, rgba(251, 246, 235, 0.18), rgba(20, 42, 62, 0.52));
+      pointer-events: auto;
+    }
+
+    .title-card {
+      width: min(560px, 94vw);
+      background: linear-gradient(180deg, rgba(251, 246, 235, 0.96), rgba(240, 228, 204, 0.95));
+      border: 3px solid #c59543;
+      border-radius: 18px;
+      padding: 24px 28px 22px;
+      box-shadow: 0 18px 46px rgba(17, 29, 44, 0.42);
+      text-align: center;
+      position: relative;
+    }
+
+    .title-masks {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 10px;
+    }
+
+    .title-masks img {
+      width: 58px;
+      height: 58px;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 6px rgba(36, 41, 54, 0.25));
+    }
+
+    .title-kicker {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--terracotta);
+      margin-bottom: 4px;
+    }
+
+    .title-heading {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: clamp(30px, 5vw, 44px);
+      line-height: 1.08;
+      margin: 0 0 8px;
+      color: var(--ink);
+    }
+
+    .title-sub {
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--ink-soft);
+      margin: 0 auto 18px;
+      max-width: 44ch;
+    }
+
+    .title-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .pill {
+      background: rgba(27, 94, 122, 0.1);
+      border: 1px solid rgba(27, 94, 122, 0.28);
+      color: var(--aegean);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 13px;
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 15px;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 20px;
+      min-height: 44px;
+      min-width: 44px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease;
+    }
+
+    .btn:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #cf5a38, #a93c1e);
+      color: #fffaf2;
+      border: 2px solid #f0c26b;
+      box-shadow: 0 5px 14px rgba(143, 52, 28, 0.34);
+      font-size: 17px;
+      padding: 12px 28px;
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(180deg, #dc6643, #b84424);
+    }
+
+    .btn-aegean {
+      background: linear-gradient(180deg, #25789a, #17536c);
+      color: #fffdf8;
+      border: 2px solid #8fd0e6;
+      box-shadow: 0 4px 12px rgba(23, 83, 108, 0.3);
+    }
+
+    .btn-aegean:hover {
+      background: linear-gradient(180deg, #2c87ac, #1c627f);
+    }
+
+    .btn-marble {
+      background: rgba(251, 246, 235, 0.94);
+      color: var(--ink);
+      border: 2px solid #c59543;
+      box-shadow: 0 3px 8px rgba(24, 32, 46, 0.15);
+    }
+
+    .btn-marble:hover {
+      background: #fffdf7;
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #e5aa3b, #c2831d);
+      color: #1f222a;
+      border: 2px solid #fff0c4;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(154, 102, 18, 0.32);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Top HUD Bar */
+    #top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-left: 44px; /* clear top-left host Play menu on phones */
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-badge {
+      background: rgba(251, 246, 235, 0.93);
+      border: var(--border-gold);
+      border-radius: 12px;
+      padding: 6px 12px;
+      box-shadow: 0 4px 12px rgba(20, 32, 48, 0.18);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-soft);
+      display: block;
+      line-height: 1.1;
+    }
+
+    .hud-value {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 17px;
+      line-height: 1.15;
+      color: var(--ink);
+    }
+
+    .hud-value.good { color: #246c3e; }
+    .hud-value.warn { color: #b56c12; }
+    .hud-value.bad { color: var(--danger); }
+
+    .clarity-bar-wrap {
+      width: 78px;
+      height: 8px;
+      background: rgba(36, 41, 54, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 3px;
+    }
+
+    .clarity-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #d93838, #e6a938, #2b9c78);
+      transition: width 0.25s ease;
+    }
+
+    .icon-btn {
+      padding: 6px 12px;
+      min-height: 44px;
+      min-width: 44px;
+      font-size: 14px;
+    }
+
+    /* Tutorial / Objective Banner */
+    #tutorial-banner {
+      align-self: flex-start;
+      margin-top: 8px;
+      margin-left: 44px;
+      max-width: min(600px, calc(100vw - 370px));
+      background: rgba(27, 46, 66, 0.92);
+      color: #fbf6eb;
+      border: 2px solid #e6b450;
+      border-radius: 14px;
+      padding: 9px 14px;
+      box-shadow: 0 8px 22px rgba(15, 25, 38, 0.34);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .tutorial-step-tag {
+      background: #e6b450;
+      color: #1f2430;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .tutorial-text {
+      font-size: 14px;
+      line-height: 1.35;
+      flex: 1;
+    }
+
+    .tutorial-text strong {
+      color: #f9d57e;
+    }
+
+    /* Bottom Acoustic & Drama Control Deck */
+    #bottom-deck {
+      background: linear-gradient(180deg, rgba(251, 246, 235, 0.95), rgba(238, 225, 198, 0.96));
+      border: 2px solid #c59543;
+      border-radius: 16px;
+      padding: 10px 14px;
+      box-shadow: 0 -4px 24px rgba(18, 28, 42, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(145px, 1fr));
+      gap: 10px 14px;
+      flex: 1 1 460px;
+    }
+
+    .slider-control {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 13px;
+      gap: 6px;
+    }
+
+    .slider-name {
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .slider-val {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 15px;
+      color: var(--aegean);
+    }
+
+    .slider-hint {
+      font-size: 11px;
+      color: var(--ink-soft);
+      line-height: 1.15;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #d7c39c, #c4a672);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #f8d47b, #c88725);
+      border: 2px solid #fbf6eb;
+      box-shadow: 0 2px 6px rgba(36, 41, 54, 0.35);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #f8d47b, #c88725);
+      border: 2px solid #fbf6eb;
+      box-shadow: 0 2px 6px rgba(36, 41, 54, 0.35);
+      cursor: pointer;
+    }
+
+    .actions-col {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Modals (Educational Concept Pop-up, Stage Exchange, Glossary, Finale) */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 35;
+      background: rgba(18, 30, 44, 0.56);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: min(600px, 94vw);
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #fdf9f0, #f3e8d2);
+      border: 3px solid #c59543;
+      border-radius: 18px;
+      padding: 20px 24px;
+      box-shadow: 0 20px 50px rgba(12, 22, 34, 0.48);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid rgba(197, 149, 67, 0.35);
+      padding-bottom: 12px;
+    }
+
+    .modal-mask {
+      width: 64px;
+      height: 64px;
+      object-fit: contain;
+      flex-shrink: 0;
+      filter: drop-shadow(0 4px 6px rgba(36, 41, 54, 0.22));
+    }
+
+    .modal-tag {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--terracotta);
+      margin-bottom: 2px;
+    }
+
+    .modal-title {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 25px;
+      margin: 0;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .modal-pronounce {
+      font-size: 13px;
+      color: var(--aegean);
+      margin-top: 2px;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--ink);
+      margin-bottom: 14px;
+    }
+
+    .real-world-box {
+      background: rgba(27, 94, 122, 0.09);
+      border-left: 4px solid var(--aegean);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin: 12px 0 16px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #1f3c4d;
+    }
+
+    .real-world-box strong {
+      color: var(--aegean);
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .chorus-quote {
+      background: rgba(184, 74, 45, 0.08);
+      border-left: 4px solid var(--terracotta);
+      border-radius: 8px;
+      padding: 11px 14px;
+      margin-bottom: 14px;
+      font-size: 15px;
+      line-height: 1.45;
+    }
+
+    .choice-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      background: #fffdf8;
+      border: 2px solid #d5bc8d;
+      border-radius: 12px;
+      padding: 11px 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      transition: border-color 0.14s, background 0.14s, transform 0.1s;
+    }
+
+    .choice-btn:hover {
+      border-color: var(--aegean);
+      background: #f6fbfd;
+    }
+
+    .choice-btn.selected-good {
+      border-color: #2f855a;
+      background: #edf9f2;
+    }
+
+    .choice-btn.selected-warn {
+      border-color: #c96a2b;
+      background: #fff5ed;
+    }
+
+    .choice-label {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 16px;
+      color: var(--ink);
+    }
+
+    .choice-line {
+      font-size: 14px;
+      color: var(--ink-soft);
+      line-height: 1.35;
+    }
+
+    .feedback-box {
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      line-height: 1.4;
+      margin-bottom: 12px;
+    }
+
+    .feedback-box.good {
+      background: #e5f6ec;
+      border: 1px solid #48a169;
+      color: #1c4c2f;
+    }
+
+    .feedback-box.warn {
+      background: #fff1e6;
+      border: 1px solid #d97736;
+      color: #6b3410;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .glossary-grid {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .glossary-item {
+      background: rgba(255, 253, 248, 0.85);
+      border: 1px solid rgba(197, 149, 67, 0.4);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .glossary-item h4 {
+      font-family: 'Spectral', Georgia, serif;
+      margin: 0 0 3px;
+      font-size: 17px;
+      color: var(--aegean);
+    }
+
+    .glossary-item p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.4;
+      color: var(--ink-soft);
+    }
+
+    /* Status toast over scene (flex middle slot — never overlaps HUD or deck) */
+    #status-toast {
+      align-self: center;
+      margin: auto 0;
+      z-index: 25;
+      background: rgba(27, 46, 66, 0.92);
+      color: #fff9ec;
+      border: 2px solid #f4c65c;
+      border-radius: 12px;
+      padding: 8px 16px;
+      font-size: 14px;
+      box-shadow: 0 8px 24px rgba(15, 24, 36, 0.35);
+      pointer-events: none;
+      text-align: center;
+      max-width: min(500px, 88vw);
+    }
+
+    #status-toast.toast-bad {
+      border-color: #ef5350;
+      background: rgba(74, 22, 22, 0.94);
+    }
+
+    #status-toast.toast-good {
+      border-color: #4dd0a8;
+      background: rgba(18, 62, 54, 0.94);
+    }
+
+    /* Responsive adjustments for narrow & phone viewports */
+    @media (max-width: 900px), (max-height: 480px) {
+      #tutorial-banner {
+        margin-left: 0;
+        max-width: calc(100vw - 275px);
+        padding: 6px 10px;
+        gap: 8px;
+      }
+      .tutorial-text {
+        font-size: 12.5px;
+        line-height: 1.25;
+      }
+      #btn-tutorial-action {
+        padding: 6px 12px;
+        font-size: 13px;
+        min-height: 36px;
+      }
+      #status-toast {
+        padding: 5px 12px;
+        font-size: 12.5px;
+      }
+      .sliders-grid {
+        grid-template-columns: repeat(3, minmax(110px, 1fr));
+        gap: 8px 10px;
+      }
+      .slider-hint {
+        display: none;
+      }
+      #bottom-deck {
+        padding: 7px 10px;
+        gap: 8px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      #ui-overlay {
+        padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+      }
+      #tutorial-banner {
+        max-width: 94vw;
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 8px 12px;
+        gap: 6px;
+      }
+      .sliders-grid {
+        grid-template-columns: 1fr;
+        gap: 6px;
+        flex: 1 1 100%;
+      }
+      .actions-col {
+        width: 100%;
+        justify-content: stretch;
+      }
+      .actions-col .btn {
+        flex: 1;
+      }
+      .hud-badge {
+        padding: 5px 9px;
+      }
+      .hud-value {
+        font-size: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root">
+    <div id="phaser-container"></div>
+
+    <!-- Main HUD Overlay -->
+    <div id="ui-overlay" class="hidden">
+      <div>
+        <div id="top-hud">
+          <div class="hud-group">
+            <div class="hud-badge interactive">
+              <div>
+                <span class="hud-label">Current Act</span>
+                <span id="hud-act" class="hud-value">Tutorial</span>
+              </div>
+            </div>
+            <div class="hud-badge interactive">
+              <div>
+                <span class="hud-label">Acoustic Clarity</span>
+                <span id="hud-clarity" class="hud-value warn">--%</span>
+                <div class="clarity-bar-wrap">
+                  <div id="hud-clarity-bar" class="clarity-bar-fill"></div>
+                </div>
+              </div>
+            </div>
+            <div class="hud-badge interactive">
+              <div>
+                <span class="hud-label">Spectators Hearing</span>
+                <span id="hud-spectators" class="hud-value">0 / 14,000</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hud-group">
+            <button id="btn-glossary" class="btn btn-marble icon-btn interactive" type="button" title="Vocabulary Glossary">Glossary</button>
+            <button id="btn-mute" class="btn btn-marble icon-btn interactive" type="button" title="Toggle Audio">Sound On</button>
+          </div>
+        </div>
+
+        <div id="tutorial-banner" class="interactive hidden">
+          <span id="tutorial-badge" class="tutorial-step-tag">Step 1 of 3</span>
+          <div id="tutorial-text" class="tutorial-text">
+            Tap the glowing limestone outline on the hill to place your first seating tier.
+          </div>
+          <button id="btn-tutorial-action" class="btn btn-gold" type="button">Place Row</button>
+        </div>
+      </div>
+
+      <div id="status-toast" class="hidden"></div>
+
+      <div id="bottom-deck" class="interactive">
+        <div class="sliders-grid">
+          <label class="slider-control">
+            <div class="slider-head">
+              <span class="slider-name">Row Slope</span>
+              <span id="val-slope" class="slider-val">18°</span>
+            </div>
+            <input id="slider-slope" type="range" min="14" max="38" step="1" value="18">
+            <span class="slider-hint">Steeper rows clear heads for direct voice</span>
+          </label>
+
+          <label class="slider-control">
+            <div class="slider-head">
+              <span class="slider-name">Step Height</span>
+              <span id="val-height" class="slider-val">26 cm</span>
+            </div>
+            <input id="slider-height" type="range" min="22" max="58" step="1" value="26">
+            <span class="slider-hint">Riser height shapes sound reflection</span>
+          </label>
+
+          <label class="slider-control">
+            <div class="slider-head">
+              <span class="slider-name">Row Spacing</span>
+              <span id="val-spacing" class="slider-val">62 cm</span>
+            </div>
+            <input id="slider-spacing" type="range" min="58" max="106" step="1" value="62">
+            <span class="slider-hint">Corrugated limestone filters crowd rumble</span>
+          </label>
+        </div>
+
+        <div class="actions-col">
+          <button id="btn-test-whisper" class="btn btn-aegean" type="button">Test Whisper</button>
+          <button id="btn-stage-scene" class="btn btn-primary" type="button">Stage Scene</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Title Overlay -->
+    <div id="title-screen">
+      <div class="title-card">
+        <div class="title-masks">
+          <img src="assets/sprites/mask_0.png" alt="Hubris mask">
+          <img src="assets/sprites/mask_1.png" alt="Recognition mask">
+          <img src="assets/sprites/mask_2.png" alt="Catharsis mask">
+          <img src="assets/sprites/mask_3.png" alt="Chorus mask">
+        </div>
+        <div class="title-kicker">Ancient Greek Theater &amp; Acoustics Lab</div>
+        <h1 class="title-heading">Echoes of Epidaurus</h1>
+        <p class="title-sub">
+          Carve sunlit limestone seating so <strong>14,000 spectators</strong> can hear a single whispered line—and guide a timeless Greek tragedy from <em>Hamartia</em> to <em>Catharsis</em>.
+        </p>
+        <div class="title-pills">
+          <span class="pill">Limestone Acoustic Filter</span>
+          <span class="pill">Wave Oscilloscope</span>
+          <span class="pill">Aristotle's Tragic Arc</span>
+        </div>
+        <button id="btn-start" class="btn btn-primary" type="button">Begin the Drama</button>
+      </div>
+    </div>
+
+    <!-- Educational Concept Modal -->
+    <div id="concept-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <img id="concept-mask" class="modal-mask" src="assets/sprites/mask_3.png" alt="Theater mask">
+          <div>
+            <div id="concept-tag" class="modal-tag">New Concept</div>
+            <h2 id="concept-title" class="modal-title">Acoustics</h2>
+            <div id="concept-pronounce" class="modal-pronounce">uh-KOO-stiks</div>
+          </div>
+        </div>
+        <div id="concept-body" class="modal-body"></div>
+        <div id="concept-realworld" class="real-world-box"></div>
+        <div class="modal-footer">
+          <button id="btn-concept-close" class="btn btn-primary" type="button">Got It!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chorus vs. Protagonist Staging Modal -->
+    <div id="stage-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <img id="stage-mask" class="modal-mask" src="assets/sprites/mask_0.png" alt="Act mask">
+          <div>
+            <div id="stage-act-tag" class="modal-tag">Act I: Hamartia</div>
+            <h2 id="stage-title" class="modal-title">Chorus vs. Protagonist</h2>
+            <div id="stage-subtitle" class="modal-pronounce">Choose the beat that drives Aristotle's tragic arc</div>
+          </div>
+        </div>
+        <div id="stage-chorus-quote" class="chorus-quote"></div>
+        <div id="stage-choices" class="choice-list"></div>
+        <div id="stage-feedback" class="feedback-box hidden"></div>
+        <div class="modal-footer">
+          <button id="btn-stage-cancel" class="btn btn-marble" type="button">Back to Tuning</button>
+          <button id="btn-stage-perform" class="btn btn-primary" type="button" disabled>Perform on Stage</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Glossary Modal -->
+    <div id="glossary-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <img class="modal-mask" src="assets/sprites/mask_3.png" alt="Chorus mask">
+          <div>
+            <div class="modal-tag">Dramaturg's Field Guide</div>
+            <h2 class="modal-title">Theater &amp; Acoustics Glossary</h2>
+          </div>
+        </div>
+        <div id="glossary-list" class="glossary-grid"></div>
+        <div class="modal-footer">
+          <button id="btn-glossary-close" class="btn btn-primary" type="button">Return to Epidaurus</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Finale Modal -->
+    <div id="finale-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <img class="modal-mask" src="assets/sprites/mask_2.png" alt="Catharsis laurel mask">
+          <div>
+            <div class="modal-tag">Standing Ovation at Epidaurus</div>
+            <h2 class="modal-title">14,000 Voices in Catharsis!</h2>
+          </div>
+        </div>
+        <div id="finale-summary" class="modal-body"></div>
+        <div class="real-world-box">
+          <strong>Real-World Engineering &amp; Civic Legacy</strong>
+          In 2007, acousticians measured the 4th-century BCE theater of Epidaurus and discovered its stepped limestone seats act as an acoustic trap that dampens low-frequency crowd murmur (&lt; 500 Hz) while letting higher vocal tones (1–4 kHz) travel 60 meters clearly. Modern symphony halls and lecture auditoriums still study these stepped corrugated wave filters today!
+        </div>
+        <div class="modal-footer">
+          <button id="btn-play-again" class="btn btn-primary" type="button">Stage Again</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

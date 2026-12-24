@@ -1,0 +1,1052 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Fourth Wall Studio — Modern Staging &amp; Lighting Lab</title>
+
+  <script type="importmap">
+  {"imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+    "@dimforge/rapier3d-compat": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"
+  }}
+  </script>
+
+  <style>
+    @font-face {
+      font-family: 'SpectralDisplay';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'StudioSans';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-dark: #0e1118;
+      --panel-bg: rgba(18, 22, 32, 0.88);
+      --panel-border: rgba(255, 255, 255, 0.13);
+      --text-main: #f4f6fb;
+      --text-muted: #b2bdd2;
+      --warm: #f5a642;
+      --warm-soft: rgba(245, 166, 66, 0.22);
+      --cool: #54d2ff;
+      --cool-soft: rgba(84, 210, 255, 0.22);
+      --accent-green: #48d696;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'StudioSans', system-ui, -apple-system, sans-serif;
+    }
+
+    #stage-wrap {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #stage-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Title Overlay over Live 3D Stage */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 42%, rgba(14, 17, 24, 0.28) 0%, rgba(10, 12, 18, 0.78) 100%);
+      z-index: 40;
+      text-align: center;
+    }
+
+    .title-card {
+      max-width: 560px;
+      padding: 28px 32px;
+      background: rgba(16, 20, 30, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 20px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .title-kicker {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, var(--warm-soft), var(--cool-soft));
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #ffdfaa;
+      margin-bottom: 12px;
+    }
+
+    .title-card h1 {
+      margin: 0 0 10px;
+      font-family: 'SpectralDisplay', Georgia, serif;
+      font-size: clamp(34px, 5vw, 52px);
+      line-height: 1.05;
+      letter-spacing: 0.01em;
+      text-shadow: 0 3px 16px rgba(0, 0, 0, 0.75);
+    }
+
+    .title-card p {
+      margin: 0 0 22px;
+      font-size: 16px;
+      line-height: 1.48;
+      color: var(--text-muted);
+    }
+
+    .primary-btn {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      min-height: 48px;
+      padding: 12px 28px;
+      border-radius: 12px;
+      font-family: 'StudioSans', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      color: #11141d;
+      background: linear-gradient(135deg, #ffbe66 0%, #f59b36 100%);
+      box-shadow: 0 8px 24px rgba(245, 166, 66, 0.35);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+
+    .primary-btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+    .primary-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .primary-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    /* Main HUD Layer */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    /* Top Safe Bar */
+    .top-bar {
+      position: absolute;
+      top: max(14px, env(safe-area-inset-top));
+      left: max(14px, env(safe-area-inset-left));
+      right: max(14px, env(safe-area-inset-right));
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .top-left-cluster {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: min(500px, calc(100vw - 380px));
+      pointer-events: auto;
+    }
+
+    .scenario-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius);
+      backdrop-filter: blur(8px);
+    }
+
+    #scenario-badge {
+      font-family: 'SpectralDisplay', Georgia, serif;
+      font-size: 16px;
+      color: #ffffff;
+    }
+
+    .target-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+    }
+    .target-pill.pill-warm {
+      background: var(--warm-soft);
+      color: #ffd394;
+      border: 1px solid rgba(245, 166, 66, 0.5);
+    }
+    .target-pill.pill-cool {
+      background: var(--cool-soft);
+      color: #a6e6ff;
+      border: 1px solid rgba(84, 210, 255, 0.5);
+    }
+
+    .brief-box {
+      padding: 9px 12px;
+      background: rgba(16, 20, 30, 0.78);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      font-size: 13.5px;
+      line-height: 1.4;
+      color: #dce4f5;
+      backdrop-filter: blur(6px);
+    }
+
+    .top-right-tools {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      appearance: none;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--text-main);
+      border-radius: 10px;
+      min-height: 40px;
+      padding: 7px 12px;
+      font-family: 'StudioSans', sans-serif;
+      font-size: 13.5px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .icon-btn:hover, .icon-btn.active {
+      background: rgba(54, 68, 96, 0.92);
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    /* Interactive Tutorial Guide Card (Bottom-Left) */
+    #tutorial-card {
+      position: absolute;
+      left: max(16px, env(safe-area-inset-left));
+      bottom: max(16px, env(safe-area-inset-bottom));
+      width: min(360px, calc(100vw - 360px));
+      padding: 13px 15px;
+      background: rgba(20, 27, 42, 0.94);
+      border: 1px solid rgba(245, 166, 66, 0.55);
+      border-radius: var(--radius);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      pointer-events: auto;
+    }
+
+    .tut-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 5px;
+    }
+    #tutorial-step-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--warm);
+    }
+    .text-link-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      cursor: pointer;
+      padding: 4px 6px;
+      text-decoration: underline;
+    }
+    #tutorial-title {
+      margin: 0 0 4px;
+      font-family: 'SpectralDisplay', Georgia, serif;
+      font-size: 17px;
+      color: #ffffff;
+    }
+    #tutorial-text {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.4;
+      color: #d6dff2;
+    }
+
+    /* Concept Explanation Toast */
+    #concept-toast {
+      position: absolute;
+      left: max(16px, env(safe-area-inset-left));
+      bottom: max(142px, calc(env(safe-area-inset-bottom) + 128px));
+      width: min(360px, calc(100vw - 360px));
+      padding: 13px 15px;
+      background: rgba(16, 26, 38, 0.95);
+      border: 1px solid rgba(84, 210, 255, 0.55);
+      border-radius: var(--radius);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      pointer-events: auto;
+    }
+    .concept-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    #concept-tag {
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--cool);
+      font-weight: 700;
+    }
+    #concept-title {
+      margin: 0 0 5px;
+      font-family: 'SpectralDisplay', Georgia, serif;
+      font-size: 17px;
+    }
+    #concept-def {
+      margin: 0 0 6px;
+      font-size: 13.5px;
+      line-height: 1.4;
+      color: #e4ecf8;
+    }
+    #concept-realworld {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.35;
+      color: #9dd4b8;
+    }
+
+    /* Director's Console (Right Side on Desktop, Collapsible Drawer on Mobile) */
+    #director-console {
+      position: absolute;
+      top: 64px;
+      right: max(14px, env(safe-area-inset-right));
+      bottom: max(14px, env(safe-area-inset-bottom));
+      width: 308px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      backdrop-filter: blur(10px);
+      overflow-y: auto;
+      pointer-events: auto;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .console-section {
+      padding: 8px 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 11px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .tutorial-highlight {
+      border-color: var(--warm) !important;
+      box-shadow: 0 0 0 2px rgba(245, 166, 66, 0.38);
+    }
+
+    .section-title {
+      margin: 0 0 6px;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .slider-row {
+      margin-bottom: 5px;
+    }
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      margin-bottom: 2px;
+    }
+    .warm-label { color: #ffd194; }
+    .cool-label { color: #a8e4ff; }
+
+    input[type='range'] {
+      width: 100%;
+      accent-color: var(--warm);
+      height: 18px;
+      cursor: pointer;
+    }
+    #cool-slider {
+      accent-color: var(--cool);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .chip-btn {
+      flex: 1 1 auto;
+      min-height: 32px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      font-family: 'StudioSans', sans-serif;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .chip-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+    .chip-btn.active {
+      background: rgba(245, 166, 66, 0.24);
+      border-color: var(--warm);
+      color: #ffe2b3;
+      font-weight: 700;
+    }
+    .chip-btn.cool-btn.active {
+      background: rgba(84, 210, 255, 0.22);
+      border-color: var(--cool);
+      color: #c2f0ff;
+    }
+
+    .actor-tab {
+      flex: 1 1 0;
+      min-height: 30px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-muted);
+      font-family: 'StudioSans', sans-serif;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .actor-tab.active {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: #ffffff;
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .hint-caption {
+      margin: 4px 0 0;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    #run-scene-btn {
+      position: sticky;
+      bottom: 0;
+      margin-top: auto;
+      width: 100%;
+      min-height: 46px;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    #console-toggle-btn {
+      display: none;
+      position: absolute;
+      right: max(14px, env(safe-area-inset-right));
+      bottom: max(14px, env(safe-area-inset-bottom));
+      pointer-events: auto;
+      z-index: 25;
+      min-height: 46px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--warm);
+      background: rgba(18, 22, 32, 0.94);
+      color: #ffd799;
+      font-family: 'StudioSans', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Live Performance Overlay */
+    #performance-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 28;
+    }
+
+    .perf-bar {
+      position: absolute;
+      left: 50%;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      width: min(520px, calc(100vw - 32px));
+      padding: 12px 16px;
+      background: rgba(14, 18, 28, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      pointer-events: auto;
+      backdrop-filter: blur(8px);
+    }
+
+    .perf-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffd79a;
+    }
+
+    .perf-track {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    #perf-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--warm), var(--cool));
+      transition: width 0.1s linear;
+    }
+
+    #speech-bubble {
+      position: fixed;
+      transform: translate(-50%, -100%);
+      max-width: 300px;
+      padding: 10px 14px;
+      background: rgba(252, 249, 242, 0.97);
+      color: #151922;
+      border-radius: 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48);
+      border: 2px solid #f5a642;
+      pointer-events: none;
+      z-index: 30;
+    }
+    #speech-speaker {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #9e4522;
+      margin-bottom: 3px;
+    }
+    #speech-text {
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    /* Modals (Review Feed, Glossary, Opening Night Complete) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 10, 16, 0.76);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-card {
+      width: min(680px, 100%);
+      max-height: min(88dvh, 760px);
+      display: flex;
+      flex-direction: column;
+      background: #151a26;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 18px;
+      padding: 20px 22px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-family: 'SpectralDisplay', Georgia, serif;
+      font-size: clamp(22px, 3vw, 28px);
+    }
+
+    .score-badge {
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .score-pass {
+      background: rgba(72, 214, 150, 0.2);
+      color: #79f2bb;
+      border: 1px solid rgba(72, 214, 150, 0.55);
+    }
+    .score-mixed {
+      background: rgba(245, 166, 66, 0.2);
+      color: #ffd394;
+      border: 1px solid rgba(245, 166, 66, 0.55);
+    }
+
+    .review-summary {
+      margin: 0 0 14px;
+      font-size: 14.5px;
+      line-height: 1.45;
+      color: #d6dff2;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .metric-row {
+      padding: 8px 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 10px;
+    }
+    .metric-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      margin-bottom: 5px;
+      color: #dce4f5;
+    }
+    .metric-track {
+      height: 7px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .metric-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--warm), var(--cool));
+    }
+
+    .skill-banner {
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: rgba(72, 214, 150, 0.1);
+      border: 1px solid rgba(72, 214, 150, 0.32);
+      font-size: 13.5px;
+      line-height: 1.4;
+      color: #d7f7e7;
+      margin-bottom: 14px;
+    }
+    .tip-line {
+      margin-top: 6px;
+      color: #ffe0a8;
+      font-size: 13px;
+    }
+
+    .feed-heading {
+      margin: 0 0 8px;
+      font-size: 12.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cool);
+    }
+
+    .review-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-bottom: 14px;
+      max-height: 240px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .feed-card {
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .feed-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .feed-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+    .feed-meta { flex: 1; min-width: 0; }
+    .feed-name { font-size: 14px; font-weight: 700; }
+    .feed-handle { font-weight: 400; color: var(--text-muted); font-size: 12.5px; }
+    .feed-role { font-size: 12px; color: var(--text-muted); }
+    .feed-tag {
+      font-size: 12px;
+      color: var(--cool);
+      background: rgba(84, 210, 255, 0.12);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .feed-body {
+      margin: 0 0 6px;
+      font-size: 14px;
+      line-height: 1.4;
+      color: #f0f4fc;
+    }
+    .feed-foot {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .secondary-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      min-height: 46px;
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-family: 'StudioSans', sans-serif;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .glossary-item {
+      padding: 11px 13px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 11px;
+      margin-bottom: 9px;
+    }
+    .glossary-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .glossary-head h4 {
+      margin: 0;
+      font-family: 'SpectralDisplay', Georgia, serif;
+      font-size: 17px;
+    }
+    .glossary-tag {
+      font-size: 11.5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--cool-soft);
+      color: #b8ecff;
+    }
+    .glossary-item p {
+      margin: 0 0 5px;
+      font-size: 13.5px;
+      line-height: 1.4;
+      color: #dce4f5;
+    }
+    .glossary-real {
+      color: #9dd4b8 !important;
+      font-size: 12.5px !important;
+      margin-bottom: 0 !important;
+    }
+
+    /* Responsive Mobile & Narrow Editor Pane */
+    @media (max-width: 860px) {
+      .top-left-cluster {
+        max-width: calc(100vw - 150px);
+      }
+      .brief-box {
+        display: none;
+      }
+      #console-toggle-btn {
+        display: inline-flex;
+        align-items: center;
+      }
+      #director-console {
+        display: none;
+        top: auto;
+        left: 12px;
+        right: 12px;
+        bottom: 68px;
+        width: auto;
+        max-height: 58dvh;
+        pointer-events: auto;
+      }
+      #director-console.drawer-open {
+        display: flex;
+      }
+      #tutorial-card {
+        width: calc(100vw - 170px);
+        max-width: 340px;
+      }
+      #concept-toast {
+        top: 66px;
+        bottom: auto;
+        left: 12px;
+        right: 12px;
+        width: auto;
+        max-width: 480px;
+      }
+      .metrics-grid {
+        grid-template-columns: 1fr;
+      }
+      .chip-btn, .icon-btn, .actor-tab {
+        min-height: 44px;
+        font-size: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage-wrap">
+    <canvas id="stage-canvas"></canvas>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-kicker">3D Blackbox Theater &amp; Lighting Lab</div>
+      <h1>Fourth Wall Studio</h1>
+      <p>
+        Step into the director’s booth! Compare <strong>Stanislavski’s Realism</strong> (invisible Fourth Wall &amp; warm empathy) against <strong>Brecht’s Epic Theater</strong> (visible lights, giant projected facts &amp; critical thinking) on a live 3D stage.
+      </p>
+      <button id="start-studio-btn" class="primary-btn" data-gate="loading" disabled>
+        Preparing Stage…
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Gameplay HUD -->
+  <div id="hud-root" class="hidden">
+    <div class="top-bar">
+      <div class="top-left-cluster">
+        <div class="scenario-strip">
+          <span id="scenario-badge">Scene 1/4</span>
+          <span id="target-pill" class="target-pill pill-warm">Target: Stanislavski (Realism)</span>
+        </div>
+        <div id="brief-text" class="brief-box"></div>
+      </div>
+
+      <div class="top-right-tools">
+        <button class="icon-btn active" data-cam="director" title="Director View">Director</button>
+        <button class="icon-btn" data-cam="audience" title="Audience View">Front Row</button>
+        <button class="icon-btn" data-cam="overhead" title="Overhead Blocking Grid">Top Grid</button>
+        <button id="glossary-btn" class="icon-btn" title="Plain-Language Theater Glossary">? Terms</button>
+        <button id="mute-btn" class="icon-btn">🔊 Sound</button>
+      </div>
+    </div>
+
+    <!-- Interactive Onboarding Guide -->
+    <div id="tutorial-card" class="hidden">
+      <div class="tut-head">
+        <span id="tutorial-step-badge">GUIDE 1/4</span>
+        <button id="tutorial-skip-btn" class="text-link-btn">Skip Guide</button>
+      </div>
+      <h3 id="tutorial-title">Step 1: Lighting Mood Test</h3>
+      <p id="tutorial-text">Drag the Warm or Cool spotlight slider to see how lighting gels change the mood on stage.</p>
+    </div>
+
+    <!-- Plain-Language Concept Pop-Up -->
+    <div id="concept-toast" class="hidden">
+      <div class="concept-head">
+        <span id="concept-tag">Stage Concept</span>
+        <button id="concept-close-btn" class="text-link-btn">Got it ✓</button>
+      </div>
+      <h4 id="concept-title">Lighting Gels</h4>
+      <p id="concept-def"></p>
+      <p id="concept-realworld"></p>
+    </div>
+
+    <!-- Mobile Console Drawer Button -->
+    <button id="console-toggle-btn" type="button">Stage Controls</button>
+
+    <!-- Director's Console -->
+    <aside id="director-console">
+      <div id="lighting-section" class="console-section">
+        <h3 class="section-title">1. Lighting Gels &amp; Pools</h3>
+        <div class="slider-row">
+          <div class="slider-label warm-label">
+            <span>Warm Spotlight (Amber)</span>
+            <span id="warm-val">70%</span>
+          </div>
+          <input id="warm-slider" type="range" min="0" max="100" value="70">
+        </div>
+        <div class="slider-row">
+          <div class="slider-label cool-label">
+            <span>Cool Spotlight (Crisp)</span>
+            <span id="cool-val">35%</span>
+          </div>
+          <input id="cool-slider" type="range" min="0" max="100" value="35">
+        </div>
+        <div class="btn-row">
+          <button class="chip-btn" data-gel-preset="warm">Warm</button>
+          <button class="chip-btn" data-gel-preset="natural">Natural</button>
+          <button class="chip-btn cool-btn" data-gel-preset="stark">Stark</button>
+          <button class="chip-btn cool-btn" data-gel-preset="cool">Cool</button>
+        </div>
+      </div>
+
+      <div id="stage-section" class="console-section">
+        <h3 class="section-title">2. Set, Rig &amp; Placards</h3>
+        <div class="btn-row" style="margin-bottom: 6px;">
+          <button id="set-realism-btn" class="chip-btn active" type="button">Realistic Set</button>
+          <button id="set-minimal-btn" class="chip-btn cool-btn" type="button">Minimalist + Placards</button>
+        </div>
+        <div class="btn-row">
+          <button id="rig-toggle-btn" class="chip-btn cool-btn" type="button" aria-pressed="false">Light Rig: Hidden</button>
+          <button id="stats-toggle-btn" class="chip-btn cool-btn" type="button" aria-pressed="false">Projected Stats: OFF</button>
+        </div>
+      </div>
+
+      <div id="blocking-section" class="console-section">
+        <h3 class="section-title">3. Actor Blocking</h3>
+        <div id="actor-tabs" class="btn-row" style="margin-bottom: 6px;"></div>
+        <div class="btn-row" style="margin-bottom: 6px;">
+          <button id="facing-partner-btn" class="chip-btn active" type="button">Face Partner (4th Wall)</button>
+          <button id="facing-audience-btn" class="chip-btn cool-btn" type="button">Direct Address</button>
+        </div>
+        <div class="btn-row" style="margin-bottom: 6px;">
+          <button id="all-partner-btn" class="chip-btn" type="button">All: 4th Wall</button>
+          <button id="all-audience-btn" class="chip-btn cool-btn" type="button">All: Audience</button>
+        </div>
+        <div class="btn-row">
+          <button class="chip-btn" data-spread="intimate" type="button">Close</button>
+          <button class="chip-btn active" data-spread="balanced" type="button">Balanced</button>
+          <button class="chip-btn cool-btn" data-spread="spread" type="button">Wide</button>
+        </div>
+        <p class="hint-caption">Tip: Tap an actor on stage, then tap any floor mark to move them.</p>
+      </div>
+
+      <button id="run-scene-btn" class="primary-btn" type="button">▶ Run Scene</button>
+    </aside>
+  </div>
+
+  <!-- Live Performance Overlay -->
+  <div id="performance-overlay" class="hidden">
+    <div id="speech-bubble" class="hidden">
+      <div id="speech-speaker">Maya</div>
+      <div id="speech-text">...</div>
+    </div>
+    <div class="perf-bar">
+      <div class="perf-top">
+        <span id="perf-style-tag">LIVE PERFORMANCE</span>
+        <button id="skip-perf-btn" class="text-link-btn" style="color:#a8e4ff;">Skip to Reviews →</button>
+      </div>
+      <div class="perf-track">
+        <div id="perf-progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Audience Reaction & Review Feed Modal -->
+  <div id="review-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="review-headline">Standing Ovation!</h2>
+        <span id="review-score-badge" class="score-badge score-pass">94% Match</span>
+      </div>
+      <p id="review-summary" class="review-summary"></p>
+      <div id="review-bars" class="metrics-grid"></div>
+      <div id="review-skill" class="skill-banner"></div>
+      <h3 class="feed-heading">Live Audience Reaction Feed</h3>
+      <div id="review-feed" class="review-feed"></div>
+      <div class="modal-actions">
+        <button id="review-retry-btn" class="secondary-btn" type="button">Tweak Staging</button>
+        <button id="review-next-btn" class="primary-btn" type="button">Next Scenario →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plain-Language Glossary Modal -->
+  <div id="glossary-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Theater Terms in Plain English</h2>
+        <button id="glossary-close-btn" class="secondary-btn" type="button">Close</button>
+      </div>
+      <div id="glossary-list"></div>
+    </div>
+  </div>
+
+  <!-- Opening Night Portfolio Complete Modal -->
+  <div id="complete-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="text-align: center;">
+      <div class="title-kicker" style="margin: 0 auto 10px;">Opening Night Complete</div>
+      <h2 style="font-family:'SpectralDisplay',Georgia,serif; font-size:34px; margin:0 0 8px;">Bravo, Director!</h2>
+      <p class="review-summary">
+        You directed both <strong>Stanislavski’s Realism</strong> (empathy inside the Fourth Wall) and <strong>Brecht’s Epic Theater</strong> (critical thinking beyond the illusion).
+      </p>
+      <div style="font-size:44px; font-weight:700; color:#79f2bb; margin: 4px 0 14px;" id="complete-score">92%</div>
+      <p style="font-size:13.5px; color:#b2bdd2; margin:0 0 20px;">
+        Average Directing Mastery across all 4 studio productions
+      </p>
+      <div class="modal-actions" style="justify-content:center;">
+        <button id="enter-sandbox-btn" class="secondary-btn" type="button">Open Free Sandbox</button>
+        <button id="replay-all-btn" class="primary-btn" type="button">Direct Season Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,924 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Caravans &amp; Monsoons — Silk Road &amp; Indian Ocean Trade</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'AtlasDisplay';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'AtlasBody';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment: #f6ead2;
+      --parchment-dark: #e6d1a7;
+      --parchment-deep: #2b1d12;
+      --brass: #c9922e;
+      --brass-bright: #f2c357;
+      --brass-dark: #7d5416;
+      --indigo: #13344c;
+      --teal: #1d7a85;
+      --teal-bright: #41c2c8;
+      --crimson: #a8322d;
+      --emerald: #26734d;
+      --violet: #6d3b8e;
+      --ink: #2b1d12;
+      --ink-soft: #59412b;
+      --shadow: 0 8px 24px rgba(17, 10, 4, 0.45);
+      --font-display: 'AtlasDisplay', Georgia, serif;
+      --font-body: 'AtlasBody', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0f2738;
+      font-family: var(--font-body);
+      color: var(--ink);
+      user-select: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Parchment & Brass shared surface */
+    .parchment-panel {
+      background: linear-gradient(160deg, #faf1de 0%, #edd9b4 100%);
+      border: 2px solid var(--brass);
+      border-radius: 14px;
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+      color: var(--ink);
+    }
+
+    .dark-plate {
+      background: linear-gradient(180deg, rgba(20, 39, 54, 0.94) 0%, rgba(14, 29, 41, 0.96) 100%);
+      border: 2px solid var(--brass);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      color: #fdf5e4;
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: var(--font-body);
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 10px;
+      padding: 8px 14px;
+      min-height: 40px;
+      cursor: pointer;
+      border: 2px solid var(--brass-dark);
+      background: linear-gradient(180deg, #f7d377 0%, #d49a33 100%);
+      color: #241508;
+      box-shadow: 0 3px 0 var(--brass-dark), 0 4px 10px rgba(0, 0, 0, 0.25);
+      transition: transform 0.08s ease, filter 0.12s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--brass-dark);
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    .btn-teal {
+      background: linear-gradient(180deg, #35a8b0 0%, #196b75 100%);
+      border-color: #0e4047;
+      color: #f9fcff;
+      box-shadow: 0 3px 0 #0e4047;
+    }
+
+    .btn-secondary {
+      background: linear-gradient(180deg, #f3e4c6 0%, #dec495 100%);
+      border-color: #9e783d;
+      color: var(--ink);
+      box-shadow: 0 2px 0 #8a6530;
+    }
+
+    .btn-danger {
+      background: linear-gradient(180deg, #d6554b 0%, #9c2b24 100%);
+      border-color: #631914;
+      color: #fff8f2;
+      box-shadow: 0 3px 0 #631914;
+    }
+
+    .btn-icon {
+      min-width: 40px;
+      min-height: 40px;
+      padding: 6px 10px;
+      font-size: 14px;
+    }
+
+    .btn-icon.active {
+      background: linear-gradient(180deg, #f9d878 0%, #d6982a 100%);
+      color: #231407;
+      border-color: #ffe399;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(14, 31, 44, 0.35) 0%, rgba(10, 22, 32, 0.72) 100%);
+      pointer-events: auto;
+    }
+
+    .title-card {
+      max-width: 540px;
+      width: 100%;
+      padding: 26px 28px;
+      text-align: center;
+      position: relative;
+    }
+
+    .title-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--indigo);
+      color: var(--brass-bright);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border: 1px solid var(--brass);
+      margin-bottom: 10px;
+    }
+
+    .title-card h1 {
+      font-family: var(--font-display);
+      font-size: clamp(30px, 5vw, 44px);
+      line-height: 1.1;
+      margin: 0 0 8px 0;
+      color: #2c1a0b;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .title-subtitle {
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--ink-soft);
+      margin: 0 0 18px 0;
+    }
+
+    .title-pillars {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .pillar-box {
+      background: rgba(255, 252, 244, 0.72);
+      border: 1px solid rgba(160, 118, 48, 0.45);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .pillar-box strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 15px;
+      color: var(--indigo);
+      margin-bottom: 2px;
+    }
+
+    .btn-start {
+      font-family: var(--font-display);
+      font-size: 20px;
+      padding: 12px 28px;
+      min-height: 50px;
+      border-radius: 12px;
+      width: 100%;
+    }
+
+    .title-meta {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+
+    /* Top HUD Bar */
+    #top-hud {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      padding-left: 44px; /* clear host Play menu on top-left */
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      min-height: 40px;
+      font-size: 14px;
+    }
+
+    .hud-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #c7d7e0;
+      display: block;
+      line-height: 1.1;
+    }
+
+    .hud-value {
+      font-family: var(--font-display);
+      font-size: 17px;
+      color: #fff6df;
+      line-height: 1.15;
+    }
+
+    .hud-value.gold { color: #ffd466; }
+    .hud-value.knowledge { color: #9de8ff; }
+
+    .wind-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px;
+      min-height: 40px;
+    }
+
+    .wind-arrow-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(65, 194, 200, 0.22);
+      border: 1.5px solid var(--teal-bright);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      color: var(--teal-bright);
+      transition: transform 0.5s ease;
+    }
+
+    .season-bar-wrap {
+      width: 72px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+      margin-top: 3px;
+    }
+
+    .season-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--teal-bright), var(--brass-bright));
+      width: 0%;
+      transition: width 0.12s linear;
+    }
+
+    .speed-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+    }
+
+    /* Tutorial Banner */
+    #tutorial-banner {
+      max-width: 420px;
+      width: 100%;
+      padding: 10px 14px;
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border: 2px solid var(--brass-bright);
+      background: linear-gradient(135deg, rgba(250, 241, 222, 0.97) 0%, rgba(240, 217, 174, 0.97) 100%);
+    }
+
+    .tutorial-step-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: var(--indigo);
+      color: var(--brass-bright);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 3px;
+    }
+
+    .tutorial-title {
+      font-family: var(--font-display);
+      font-size: 15px;
+      margin: 0 0 2px 0;
+      color: var(--ink);
+    }
+
+    .tutorial-body {
+      font-size: 13px;
+      line-height: 1.32;
+      color: var(--ink-soft);
+      margin: 0;
+    }
+
+    /* Bottom row: Hub Dispatch Drawer & Event Toast */
+    #bottom-area {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      margin-top: auto;
+    }
+
+    #hub-drawer {
+      width: min(430px, 100%);
+      max-height: min(78dvh, 560px);
+      overflow-y: auto;
+      padding: 12px 14px;
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid rgba(139, 98, 34, 0.3);
+      padding-bottom: 6px;
+      margin-bottom: 6px;
+    }
+
+    .drawer-title {
+      font-family: var(--font-display);
+      font-size: 19px;
+      margin: 0;
+      color: var(--ink);
+    }
+
+    .hub-type-badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .hub-type-badge.oasis {
+      background: #e9c985;
+      color: #57360a;
+      border: 1px solid #b88227;
+    }
+
+    .hub-type-badge.port {
+      background: #c2e8ec;
+      color: #0e4a52;
+      border: 1px solid #2b8a96;
+    }
+
+    .drawer-desc {
+      font-size: 12.5px;
+      line-height: 1.3;
+      color: var(--ink-soft);
+      margin: 0 0 6px 0;
+    }
+
+    .section-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-soft);
+      margin: 6px 0 4px 0;
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+      gap: 6px;
+    }
+
+    .choice-btn {
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 2px solid rgba(138, 101, 48, 0.45);
+      background: rgba(255, 252, 245, 0.78);
+      color: var(--ink);
+      cursor: pointer;
+      font-family: var(--font-body);
+      font-size: 13px;
+      min-height: 44px;
+      transition: border-color 0.12s, background 0.12s;
+    }
+
+    .choice-btn.selected {
+      border-color: var(--indigo);
+      background: #fff8e2;
+      box-shadow: 0 0 0 2px rgba(201, 146, 46, 0.35);
+    }
+
+    .choice-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .choice-title {
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .choice-sub {
+      font-size: 11.5px;
+      color: var(--ink-soft);
+      margin-top: 2px;
+      line-height: 1.25;
+    }
+
+    .tag-luxury {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #f5d388;
+      color: #5c3605;
+      font-weight: 700;
+    }
+
+    .tag-bulk {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #bde7eb;
+      color: #0e4a52;
+      font-weight: 700;
+    }
+
+    .tag-good { color: var(--emerald); font-weight: 700; }
+    .tag-warn { color: var(--crimson); font-weight: 700; }
+
+    .dispatch-summary {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(19, 52, 76, 0.08);
+      border: 1px solid rgba(19, 52, 76, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .dispatch-metrics {
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    /* Status / Hint pill on bottom right */
+    #map-hint {
+      padding: 8px 14px;
+      font-size: 13px;
+      max-width: 300px;
+      margin-left: auto;
+    }
+
+    /* Modals (Concept Pop-Up, Disruption, Codex, Glossary, Victory) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background: rgba(10, 22, 32, 0.68);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      max-width: 520px;
+      width: 100%;
+      max-height: 85dvh;
+      overflow-y: auto;
+      padding: 20px 22px;
+    }
+
+    .modal-card h2 {
+      font-family: var(--font-display);
+      font-size: 24px;
+      margin: 0 0 8px 0;
+      color: var(--ink);
+    }
+
+    .modal-card p {
+      font-size: 14.5px;
+      line-height: 1.48;
+      color: var(--ink-soft);
+      margin: 0 0 12px 0;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .codex-item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 252, 244, 0.78);
+      border: 1px solid rgba(160, 118, 48, 0.4);
+      margin-bottom: 8px;
+    }
+
+    .codex-item.unlocked {
+      border-color: var(--emerald);
+      background: #f2fbf5;
+    }
+
+    .codex-item h3 {
+      font-family: var(--font-display);
+      font-size: 16px;
+      margin: 0 0 4px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .codex-item p {
+      font-size: 13px;
+      margin: 0;
+    }
+
+    .glossary-term {
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(138, 101, 48, 0.25);
+    }
+
+    .glossary-term:last-child {
+      border-bottom: none;
+    }
+
+    .glossary-term strong {
+      font-family: var(--font-display);
+      font-size: 15px;
+      color: var(--indigo);
+    }
+
+    .glossary-term p {
+      font-size: 13.5px;
+      margin: 2px 0 0 0;
+    }
+
+    .toast-stack {
+      position: fixed;
+      top: 72px;
+      right: 16px;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+      max-width: 280px;
+    }
+
+    .toast {
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(19, 44, 62, 0.92);
+      border: 1.5px solid var(--brass);
+      color: #fff6df;
+      font-size: 13px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      animation: toastIn 0.2s ease-out;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Mobile / Narrow adjustments */
+    @media (max-width: 760px) {
+      #top-hud {
+        padding-left: 44px;
+        gap: 6px;
+      }
+      .hud-pill, .wind-pill {
+        padding: 4px 8px;
+        min-height: 36px;
+      }
+      .hud-value {
+        font-size: 15px;
+      }
+      .title-pillars {
+        grid-template-columns: 1fr;
+      }
+      #hub-drawer {
+        width: 100%;
+        max-height: 54dvh;
+      }
+      #map-hint {
+        display: none;
+      }
+      .btn {
+        min-height: 44px;
+      }
+    }
+
+    @media (max-height: 500px) {
+      .title-card {
+        max-height: 92dvh;
+        overflow-y: auto;
+        padding: 14px 18px;
+      }
+      .title-card h1 {
+        font-size: 26px;
+        margin-bottom: 4px;
+      }
+      .title-subtitle {
+        font-size: 13px;
+        margin-bottom: 10px;
+      }
+      .title-pillars {
+        margin-bottom: 10px;
+        gap: 6px;
+      }
+      .pillar-box {
+        padding: 6px 10px;
+        font-size: 12px;
+      }
+      .btn-start {
+        min-height: 42px;
+        padding: 8px 20px;
+        font-size: 17px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Top HUD -->
+    <div id="top-hud" class="hidden">
+      <div class="hud-group">
+        <div class="dark-plate hud-pill interactive" title="Earn Gold by matching cargo to routes and monsoon winds">
+          <div>
+            <span class="hud-label">Gold Goal</span>
+            <span class="hud-value gold" id="hud-gold">300 / 2,500</span>
+          </div>
+        </div>
+        <div class="dark-plate hud-pill interactive" title="Spread ideas at Caravanserais and Port Cities">
+          <div>
+            <span class="hud-label">Knowledge</span>
+            <span class="hud-value knowledge" id="hud-knowledge">0 / 100</span>
+          </div>
+        </div>
+        <div class="dark-plate wind-pill interactive" id="hud-wind-pill" title="Click to learn about Monsoon Winds">
+          <div class="wind-arrow-badge" id="hud-wind-arrow">↗</div>
+          <div>
+            <span class="hud-label" id="hud-season-label">Season 1 / 10</span>
+            <span class="hud-value" id="hud-wind-name" style="font-size: 14px;">SW Summer Monsoon</span>
+            <div class="season-bar-wrap"><div class="season-bar-fill" id="hud-season-bar"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="dark-plate speed-controls interactive">
+          <button class="btn btn-secondary btn-icon" id="btn-pause" title="Pause simulation">II</button>
+          <button class="btn btn-secondary btn-icon active" id="btn-speed1" title="Normal speed">1×</button>
+          <button class="btn btn-secondary btn-icon" id="btn-speed2" title="Fast speed">2×</button>
+        </div>
+        <button class="btn btn-teal interactive" id="btn-codex">Codex <span id="hud-codex-count">0/4</span></button>
+        <button class="btn btn-secondary interactive" id="btn-glossary">Glossary</button>
+        <button class="btn btn-secondary btn-icon interactive" id="btn-mute" title="Toggle audio">Sound</button>
+      </div>
+    </div>
+
+    <!-- Bottom Interactive Area -->
+    <div id="bottom-area">
+      <!-- Hub Dispatch Drawer -->
+      <div id="hub-drawer" class="parchment-panel interactive hidden">
+        <div class="drawer-header">
+          <div>
+            <h2 class="drawer-title" id="drawer-hub-name">Chang'an</h2>
+            <span class="hub-type-badge oasis" id="drawer-hub-type">Silk Road Caravanserai</span>
+          </div>
+          <button class="btn btn-secondary btn-icon" id="btn-close-drawer" aria-label="Close">✕</button>
+        </div>
+        <p class="drawer-desc" id="drawer-hub-desc"></p>
+
+        <div class="section-label">1. Choose Transport</div>
+        <div class="choice-grid" id="drawer-vehicles"></div>
+
+        <div class="section-label">2. Load Cargo</div>
+        <div class="choice-grid" id="drawer-cargos"></div>
+
+        <div class="section-label">3. Select Destination</div>
+        <div class="choice-grid" id="drawer-destinations"></div>
+
+        <div class="dispatch-summary">
+          <div class="dispatch-metrics" id="drawer-preview">
+            Select a cargo and destination to see profit &amp; travel time.
+          </div>
+          <button class="btn interactive" id="btn-dispatch">Dispatch</button>
+        </div>
+      </div>
+
+      <!-- Interactive Onboarding Tutorial Banner (bottom-right, clear of map hubs) -->
+      <div id="tutorial-banner" class="parchment-panel interactive hidden">
+        <div>
+          <span class="tutorial-step-tag" id="tutorial-step-tag">Step 1 of 4</span>
+          <h3 class="tutorial-title" id="tutorial-title">Select a Trade Hub</h3>
+          <p class="tutorial-body" id="tutorial-body">Tap or click Chang'an (Silk Road) or Kilwa (Indian Ocean) on the map to prepare your first expedition.</p>
+        </div>
+        <button class="btn btn-secondary" id="btn-skip-tutorial" style="flex-shrink: 0;">Skip</button>
+      </div>
+
+      <div id="map-hint" class="dark-plate hidden">
+        Tip: Click any glowing oasis or port city to send a Caravan or Dhow. Sail WITH the monsoon arrows!
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notifications -->
+  <div class="toast-stack" id="toast-stack"></div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="parchment-panel title-card">
+      <div class="title-badge">World History Trade Strategy</div>
+      <h1>Caravans &amp; Monsoons</h1>
+      <p class="title-subtitle">
+        Command Silk Road camel caravans across oasis caravanserais and Indian Ocean dhow ships surfing seasonal monsoon winds — carrying goods and ideas from East Africa to China.
+      </p>
+      <div class="title-pillars">
+        <div class="pillar-box">
+          <strong>🐫 Silk Road Caravans</strong>
+          Steady year-round overland routes for high-value, lightweight luxury goods like Silk &amp; Glassware.
+        </div>
+        <div class="pillar-box">
+          <strong>⛵ Monsoon Dhows</strong>
+          Huge bulk ships carrying Timber, Porcelain &amp; Rice — super fast when timed with seasonal winds!
+        </div>
+      </div>
+      <button class="btn btn-start" id="btn-start-game">Start Trading</button>
+      <div class="title-meta" id="title-highscore">Reach 2,500 Gold &amp; 100 Knowledge within 10 Seasons</div>
+    </div>
+  </div>
+
+  <!-- Automatic Concept Explanation Modal -->
+  <div id="concept-modal" class="modal-backdrop hidden">
+    <div class="parchment-panel modal-card">
+      <div class="title-badge" id="concept-badge">Historical Concept</div>
+      <h2 id="concept-title">Monsoon Wind Shift!</h2>
+      <p id="concept-body"></p>
+      <div class="pillar-box" id="concept-tip" style="margin-bottom: 10px;"></div>
+      <div class="modal-actions">
+        <button class="btn" id="btn-concept-ok">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Route Disruption Choice Modal -->
+  <div id="disruption-modal" class="modal-backdrop hidden">
+    <div class="parchment-panel modal-card">
+      <div class="title-badge" style="background: var(--crimson); color: #fff;">Route Disruption!</div>
+      <h2 id="disruption-title">Desert Sandstorm</h2>
+      <p id="disruption-body"></p>
+      <div class="modal-actions" style="justify-content: stretch;">
+        <button class="btn btn-danger" id="btn-disruption-drop" style="flex: 1;">Drop 35% Cargo &amp; Escape</button>
+        <button class="btn btn-teal" id="btn-disruption-wait" style="flex: 1;">Wait Out Delay (Keep All)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cultural Exchange Codex Modal -->
+  <div id="codex-modal" class="modal-backdrop hidden">
+    <div class="parchment-panel modal-card">
+      <div class="title-badge">Cultural Diffusion</div>
+      <h2>Cultural Exchange Codex</h2>
+      <p>As merchants rest together at Caravanserais and Port Cities, ideas travel right alongside cargo and unlock permanent trade bonuses!</p>
+      <div id="codex-list"></div>
+      <div class="modal-actions">
+        <button class="btn" id="btn-codex-close">Close Codex</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Accessible Vocabulary Glossary Modal -->
+  <div id="glossary-modal" class="modal-backdrop hidden">
+    <div class="parchment-panel modal-card">
+      <div class="title-badge">Merchant's Handbook</div>
+      <h2>Key Trade Vocabulary</h2>
+      <div id="glossary-list"></div>
+      <div class="modal-actions">
+        <button class="btn" id="btn-glossary-close">Close Glossary</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory / End-of-Seasons Modal -->
+  <div id="gameover-modal" class="modal-backdrop hidden">
+    <div class="parchment-panel modal-card" style="text-align: center;">
+      <div class="title-badge" id="gameover-badge">Expedition Complete</div>
+      <h2 id="gameover-title">Grand Navigator!</h2>
+      <p id="gameover-summary"></p>
+      <div class="title-pillars" id="gameover-stats"></div>
+      <div class="modal-actions" style="justify-content: center;">
+        <button class="btn btn-teal" id="btn-endless">Continue Endless Mode</button>
+        <button class="btn" id="btn-play-again">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

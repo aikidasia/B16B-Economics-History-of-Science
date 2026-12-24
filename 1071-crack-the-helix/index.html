@@ -1,0 +1,1310 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Crack the Helix — Photo 51 &amp; DNA's Double Helix</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #050a12;
+      --panel-bg: rgba(9, 18, 32, 0.88);
+      --panel-bg-solid: rgba(8, 15, 28, 0.96);
+      --panel-border: rgba(46, 242, 255, 0.28);
+      --panel-border-strong: rgba(46, 242, 255, 0.6);
+      --cyan: #2ef2ff;
+      --cyan-soft: #8deeff;
+      --emerald: #3dffb5;
+      --amber: #ffb84d;
+      --crimson: #ff5a78;
+      --violet: #b688ff;
+      --text-main: #eef7ff;
+      --text-muted: #9eb6cc;
+      --font-display: 'Chakra Petch', system-ui, sans-serif;
+      --font-mono: 'Space Mono', ui-monospace, monospace;
+      --safe-top: max(12px, env(safe-area-inset-top));
+      --safe-right: max(14px, env(safe-area-inset-right));
+      --safe-bottom: max(12px, env(safe-area-inset-bottom));
+      --safe-left: max(14px, env(safe-area-inset-left));
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-display);
+      user-select: none;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+    }
+
+    /* Full-screen UI overlay layer */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+      z-index: 10;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top HUD Bar */
+    #hud-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .hud-phase-badge {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      font-family: var(--font-mono);
+    }
+
+    .hud-phase-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .hud-score-label {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .hud-score-value {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--emerald);
+      font-family: var(--font-mono);
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--text-main);
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      backdrop-filter: blur(8px);
+      transition: border-color 0.15s ease, transform 0.1s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      border-color: var(--cyan);
+      background: rgba(20, 42, 68, 0.92);
+      outline: none;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    .icon-btn .badge-dot {
+      display: inline-block;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--amber);
+      color: #09121e;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 18px;
+      text-align: center;
+    }
+
+    /* Title Screen Overlay */
+    #title-screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 30;
+      pointer-events: auto;
+      background: radial-gradient(circle at 50% 45%, rgba(7, 22, 42, 0.25) 0%, rgba(4, 9, 18, 0.72) 100%);
+    }
+
+    .title-card {
+      width: min(560px, 94vw);
+      background: rgba(7, 15, 28, 0.84);
+      border: 1px solid rgba(46, 242, 255, 0.42);
+      border-radius: 18px;
+      padding: 28px 28px 26px;
+      text-align: center;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 0 42px rgba(46, 242, 255, 0.16), 0 18px 48px rgba(0, 0, 0, 0.65);
+    }
+
+    .title-eyebrow {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--amber);
+      background: rgba(255, 184, 77, 0.12);
+      border: 1px solid rgba(255, 184, 77, 0.35);
+      border-radius: 999px;
+      padding: 4px 12px;
+      margin-bottom: 12px;
+    }
+
+    .title-heading {
+      margin: 0;
+      font-size: clamp(34px, 6vw, 52px);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-main);
+      text-shadow: 0 0 22px rgba(46, 242, 255, 0.55);
+      line-height: 1.08;
+    }
+
+    .title-subtitle {
+      margin: 10px auto 18px;
+      max-width: 440px;
+      font-size: 16px;
+      line-height: 1.45;
+      color: var(--cyan-soft);
+    }
+
+    .title-pills {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .title-pill {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      background: rgba(16, 31, 52, 0.8);
+      border: 1px solid rgba(141, 238, 255, 0.22);
+      border-radius: 8px;
+      padding: 5px 10px;
+    }
+
+    .primary-btn {
+      min-height: 48px;
+      padding: 12px 28px;
+      border-radius: 12px;
+      border: 1px solid rgba(61, 255, 181, 0.75);
+      background: linear-gradient(135deg, #17c8d6 0%, #26e6a7 100%);
+      color: #04131c;
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(46, 242, 255, 0.4);
+      transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+
+    .primary-btn:hover, .primary-btn:focus-visible {
+      filter: brightness(1.08);
+      box-shadow: 0 0 32px rgba(61, 255, 181, 0.58);
+      outline: none;
+    }
+
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    .secondary-btn {
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: 1px solid var(--panel-border-strong);
+      background: rgba(12, 26, 46, 0.86);
+      color: var(--text-main);
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+    }
+
+    .secondary-btn:hover, .secondary-btn:focus-visible {
+      border-color: var(--cyan);
+      background: rgba(20, 42, 70, 0.95);
+      outline: none;
+    }
+
+    .secondary-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Bottom Lab Console Container */
+    #bottom-dock {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    /* Toast / Feedback Banner */
+    #toast-banner {
+      position: fixed;
+      top: calc(var(--safe-top) + 56px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      max-width: min(640px, 92vw);
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    #toast-banner.info {
+      background: rgba(11, 28, 48, 0.94);
+      border: 1px solid rgba(46, 242, 255, 0.55);
+      color: var(--cyan-soft);
+    }
+
+    #toast-banner.success {
+      background: rgba(8, 36, 32, 0.94);
+      border: 1px solid rgba(61, 255, 181, 0.65);
+      color: var(--emerald);
+    }
+
+    #toast-banner.warn {
+      background: rgba(46, 14, 24, 0.95);
+      border: 1px solid rgba(255, 90, 120, 0.7);
+      color: #ffd1da;
+    }
+
+    /* Phase 1: Calibration Console */
+    #phase1-panel {
+      width: min(860px, 100%);
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .calibration-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .lock-meter-wrap {
+      flex: 1 1 240px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .lock-meter-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-family: var(--font-mono);
+    }
+
+    .lock-bar-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(46, 242, 255, 0.25);
+      overflow: hidden;
+    }
+
+    .lock-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--amber), var(--cyan), var(--emerald));
+      transition: width 0.08s linear;
+    }
+
+    .calibration-hint {
+      font-size: 13px;
+      color: var(--cyan-soft);
+      line-height: 1.3;
+    }
+
+    .dials-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .dial-card {
+      background: rgba(12, 24, 42, 0.78);
+      border: 1px solid rgba(141, 238, 255, 0.18);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: border-color 0.15s ease;
+    }
+
+    .dial-card.aligned {
+      border-color: rgba(61, 255, 181, 0.65);
+      box-shadow: inset 0 0 14px rgba(61, 255, 181, 0.12);
+    }
+
+    .dial-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .dial-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .dial-val {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--cyan);
+    }
+
+    .dial-card.aligned .dial-val {
+      color: var(--emerald);
+    }
+
+    .dial-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nudge-btn {
+      min-width: 38px;
+      min-height: 38px;
+      border-radius: 8px;
+      border: 1px solid rgba(46, 242, 255, 0.3);
+      background: rgba(10, 22, 38, 0.9);
+      color: var(--cyan-soft);
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nudge-btn:hover {
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    input[type="range"].lab-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(46, 242, 255, 0.2);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].lab-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 2px solid #04101c;
+      box-shadow: 0 0 12px rgba(46, 242, 255, 0.75);
+      cursor: pointer;
+    }
+
+    input[type="range"].lab-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 2px solid #04101c;
+      box-shadow: 0 0 12px rgba(46, 242, 255, 0.75);
+      cursor: pointer;
+    }
+
+    .capture-btn {
+      min-height: 46px;
+      padding: 10px 20px;
+      border-radius: 12px;
+      border: 1px solid rgba(141, 238, 255, 0.28);
+      background: rgba(16, 30, 50, 0.85);
+      color: var(--text-muted);
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: not-allowed;
+      transition: all 0.2s ease;
+    }
+
+    .capture-btn.ready {
+      cursor: pointer;
+      border-color: rgba(61, 255, 181, 0.85);
+      background: linear-gradient(135deg, #1cd4d4 0%, #3dffb5 100%);
+      color: #03151d;
+      box-shadow: 0 0 24px rgba(61, 255, 181, 0.55);
+      animation: pulseGlow 1.4s ease-in-out infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 16px rgba(61, 255, 181, 0.45); }
+      50% { box-shadow: 0 0 30px rgba(61, 255, 181, 0.85); }
+    }
+
+    /* Phase 2: Helix Assembly Console */
+    #phase2-panel {
+      width: min(860px, 100%);
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 13px 16px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .assembly-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .active-rung-prompt {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .template-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 10px;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      border: 1px solid currentColor;
+      background: rgba(10, 20, 36, 0.9);
+    }
+
+    .chargaff-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      background: rgba(9, 19, 34, 0.8);
+      border: 1px solid rgba(141, 238, 255, 0.2);
+      border-radius: 10px;
+      padding: 6px 10px;
+      flex-wrap: wrap;
+    }
+
+    .chargaff-pair {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .base-tray {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .base-btn {
+      min-height: 58px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1.5px solid var(--base-color, var(--cyan));
+      background: rgba(11, 22, 38, 0.9);
+      color: var(--text-main);
+      font-family: var(--font-display);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+      transition: transform 0.1s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    .base-btn:hover, .base-btn:focus-visible {
+      background: rgba(20, 38, 62, 0.96);
+      box-shadow: 0 0 18px color-mix(in srgb, var(--base-color, #2ef2ff) 45%, transparent);
+      outline: none;
+    }
+
+    .base-btn:active {
+      transform: scale(0.96);
+    }
+
+    .base-letter {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: var(--base-color, var(--cyan));
+      color: #04101b;
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .base-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .base-name {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .base-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    /* Phase 3: Discovery Timeline & Lab Summary */
+    #phase3-panel {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(var(--safe-top) + 56px) var(--safe-right) var(--safe-bottom) var(--safe-left);
+      pointer-events: none;
+    }
+
+    .timeline-shell {
+      pointer-events: auto;
+      width: min(920px, 96vw);
+      max-height: calc(100dvh - 82px);
+      overflow-y: auto;
+      background: var(--panel-bg-solid);
+      border: 1px solid var(--panel-border-strong);
+      border-radius: 18px;
+      padding: 16px 20px;
+      box-shadow: 0 18px 54px rgba(0, 0, 0, 0.72), 0 0 36px rgba(46, 242, 255, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .timeline-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .timeline-title {
+      margin: 0;
+      font-size: clamp(20px, 3vw, 26px);
+      color: var(--text-main);
+    }
+
+    .timeline-sub {
+      margin: 2px 0 0;
+      font-size: 13.5px;
+      color: var(--cyan-soft);
+      line-height: 1.35;
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .stat-box {
+      background: rgba(12, 26, 46, 0.85);
+      border: 1px solid rgba(46, 242, 255, 0.24);
+      border-radius: 10px;
+      padding: 8px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .stat-val {
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--emerald);
+    }
+
+    .contributors-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .contributor-card {
+      background: rgba(11, 22, 39, 0.9);
+      border: 1px solid rgba(141, 238, 255, 0.24);
+      border-radius: 12px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.12s ease, background 0.15s ease;
+    }
+
+    .contributor-card:hover {
+      border-color: var(--cyan);
+      background: rgba(17, 34, 58, 0.95);
+    }
+
+    .contributor-card.reviewed {
+      border-color: rgba(61, 255, 181, 0.65);
+    }
+
+    .contributor-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .contributor-year {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--amber);
+      background: rgba(255, 184, 77, 0.14);
+      border-radius: 6px;
+      padding: 2px 7px;
+    }
+
+    .contributor-status {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .contributor-card.reviewed .contributor-status {
+      color: var(--emerald);
+    }
+
+    .contributor-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .contributor-role {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--cyan-soft);
+    }
+
+    .contributor-desc {
+      font-size: 13px;
+      line-height: 1.38;
+      color: #d6e6f5;
+      margin: 2px 0 0;
+    }
+
+    .contributor-clue {
+      margin-top: 3px;
+      padding-top: 5px;
+      border-top: 1px dashed rgba(141, 238, 255, 0.2);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--emerald);
+    }
+
+    .timeline-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Free Inspect Banner (when inspecting completed helix) */
+    #inspect-bar {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border-strong);
+      border-radius: 14px;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+      backdrop-filter: blur(8px);
+    }
+
+    /* Modals (Interactive Tutorial, Concept Explanations, Archive Drawer) */
+    #modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(3, 8, 16, 0.72);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: min(560px, 95vw);
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--panel-bg-solid);
+      border: 1px solid var(--panel-border-strong);
+      border-radius: 18px;
+      padding: 22px 24px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), 0 0 32px rgba(46, 242, 255, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.2;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.55;
+      color: #dcebf8;
+      margin: 0;
+    }
+
+    .glossary-box {
+      background: rgba(13, 28, 48, 0.9);
+      border-left: 3px solid var(--cyan);
+      border-radius: 8px;
+      padding: 10px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .glossary-item {
+      font-size: 14px;
+      line-height: 1.4;
+      color: #d0e7fa;
+    }
+
+    .glossary-term {
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .step-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .step-dot {
+      width: 24px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(141, 238, 255, 0.22);
+    }
+
+    .step-dot.active {
+      background: var(--cyan);
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .modal-footer-btns {
+      display: flex;
+      gap: 10px;
+      margin-left: auto;
+    }
+
+    /* Responsive adjustments for phone portrait & narrow panes */
+    @media (max-width: 780px) {
+      #hud-bar {
+        gap: 6px;
+      }
+      .hud-pill {
+        padding: 4px 9px;
+        gap: 6px;
+      }
+      .hud-phase-title {
+        font-size: 13px;
+      }
+      .hud-score-value {
+        font-size: 14px;
+      }
+      .icon-btn {
+        min-height: 40px;
+        min-width: 40px;
+        padding: 6px 10px;
+        font-size: 13px;
+      }
+      #toast-banner {
+        top: calc(var(--safe-top) + 96px);
+        font-size: 13px;
+        padding: 6px 12px;
+      }
+      .dials-grid {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+      #phase1-panel {
+        padding: 10px 12px;
+        gap: 8px;
+      }
+      .dial-card {
+        padding: 6px 9px;
+        gap: 4px;
+      }
+      .nudge-btn {
+        min-width: 34px;
+        min-height: 34px;
+      }
+      .base-tray {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .summary-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .contributors-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-height: 520px) {
+      /* Phone landscape compact dock */
+      #phase1-panel, #phase2-panel {
+        padding: 8px 12px;
+        gap: 6px;
+      }
+      .dials-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .dial-card {
+        padding: 6px 8px;
+        gap: 4px;
+      }
+      .nudge-btn {
+        min-width: 32px;
+        min-height: 32px;
+      }
+      .base-btn {
+        min-height: 46px;
+        padding: 6px 8px;
+      }
+      .base-letter {
+        width: 30px;
+        height: 30px;
+        font-size: 16px;
+      }
+      .hud-pill {
+        padding: 4px 10px;
+      }
+      .icon-btn {
+        min-height: 38px;
+        min-width: 38px;
+        padding: 6px 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Crack the Helix interactive darkroom canvas"></canvas>
+
+  <div id="ui-root">
+    <!-- Top HUD -->
+    <header id="hud-bar" class="hidden">
+      <div class="hud-group interactive">
+        <div class="hud-pill">
+          <span id="hud-phase-badge" class="hud-phase-badge">PHASE 1/3</span>
+          <span id="hud-phase-title" class="hud-phase-title">Photo 51 X-Ray Bench</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-score-label">SCORE</span>
+          <span id="hud-score-value" class="hud-score-value">0</span>
+        </div>
+      </div>
+
+      <div class="hud-group interactive">
+        <button id="btn-guide" class="icon-btn" type="button" aria-label="Open Lab Guide">
+          <span>?</span><span>Guide</span>
+        </button>
+        <button id="btn-archive" class="icon-btn" type="button" aria-label="Open Discovery Archive">
+          <span>Archive</span>
+          <span id="archive-badge" class="badge-dot">0</span>
+        </button>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle Sound">
+          <span id="mute-label">SFX On</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Bottom Interactive Dock -->
+    <div id="bottom-dock">
+      <div id="toast-banner" class="hidden info" role="status" aria-live="polite"></div>
+
+      <!-- Phase 1: Darkroom X-Ray Crystallography Controls -->
+      <section id="phase1-panel" class="interactive hidden" aria-label="X-Ray Calibration Controls">
+        <div class="calibration-header">
+          <div class="lock-meter-wrap">
+            <div class="lock-meter-row">
+              <span>DIFFRACTION SIGNAL LOCK</span>
+              <span id="lock-pct">0%</span>
+            </div>
+            <div class="lock-bar-track">
+              <div id="lock-bar-fill" class="lock-bar-fill"></div>
+            </div>
+            <div id="calibration-hint" class="calibration-hint">
+              Adjust Angle, Frequency, and Hydration until the crisp "X" of Photo 51 snaps into focus.
+            </div>
+          </div>
+          <button id="btn-capture" class="capture-btn" type="button" disabled>
+            Capture Photo 51
+          </button>
+        </div>
+
+        <div class="dials-grid">
+          <div id="dial-angle-card" class="dial-card">
+            <div class="dial-top">
+              <span class="dial-label">Beam Angle</span>
+              <span id="val-angle" class="dial-val">18°</span>
+            </div>
+            <div class="dial-controls">
+              <button class="nudge-btn" type="button" data-dial="angle" data-delta="-2" aria-label="Decrease beam angle">−</button>
+              <input id="slider-angle" class="lab-slider" type="range" min="10" max="80" step="1" value="18" aria-label="Beam Angle">
+              <button class="nudge-btn" type="button" data-dial="angle" data-delta="2" aria-label="Increase beam angle">+</button>
+            </div>
+          </div>
+
+          <div id="dial-freq-card" class="dial-card">
+            <div class="dial-top">
+              <span class="dial-label">Wave Frequency</span>
+              <span id="val-freq" class="dial-val">3.2 keV</span>
+            </div>
+            <div class="dial-controls">
+              <button class="nudge-btn" type="button" data-dial="frequency" data-delta="-0.2" aria-label="Decrease wave frequency">−</button>
+              <input id="slider-freq" class="lab-slider" type="range" min="2.0" max="10.0" step="0.1" value="3.2" aria-label="Wave Frequency">
+              <button class="nudge-btn" type="button" data-dial="frequency" data-delta="0.2" aria-label="Increase wave frequency">+</button>
+            </div>
+          </div>
+
+          <div id="dial-hydr-card" class="dial-card">
+            <div class="dial-top">
+              <span class="dial-label">Fiber Hydration</span>
+              <span id="val-hydr" class="dial-val">48% RH</span>
+            </div>
+            <div class="dial-controls">
+              <button class="nudge-btn" type="button" data-dial="hydration" data-delta="-2" aria-label="Decrease fiber hydration">−</button>
+              <input id="slider-hydr" class="lab-slider" type="range" min="40" max="95" step="1" value="48" aria-label="Fiber Hydration">
+              <button class="nudge-btn" type="button" data-dial="hydration" data-delta="2" aria-label="Increase fiber hydration">+</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Phase 2: Double Helix Assembly Controls -->
+      <section id="phase2-panel" class="interactive hidden" aria-label="Nucleotide Base Pairing Dock">
+        <div class="assembly-top">
+          <div class="active-rung-prompt">
+            <span id="rung-counter" class="hud-phase-badge">RUNG 1/10</span>
+            <span id="template-chip" class="template-chip">Template: A · Adenine (Purine)</span>
+            <span id="assembly-instruction" style="font-size:13px; color:var(--text-muted);">
+              Snap its complementary base pair:
+            </span>
+          </div>
+          <div id="chargaff-bar" class="chargaff-bar">
+            <span class="chargaff-pair"><strong style="color:#2ef2ff">A</strong>=<span id="pct-a">0</span>%</span>
+            <span class="chargaff-pair"><strong style="color:#ffb84d">T</strong>=<span id="pct-t">0</span>%</span>
+            <span style="opacity:0.4">|</span>
+            <span class="chargaff-pair"><strong style="color:#3dffb5">C</strong>=<span id="pct-c">0</span>%</span>
+            <span class="chargaff-pair"><strong style="color:#b688ff">G</strong>=<span id="pct-g">0</span>%</span>
+          </div>
+        </div>
+
+        <div class="base-tray">
+          <button class="base-btn" type="button" data-base="A" style="--base-color:#2ef2ff;">
+            <span class="base-letter">A</span>
+            <span class="base-meta">
+              <span class="base-name">Adenine</span>
+              <span class="base-sub">Purine · 2 bonds</span>
+            </span>
+          </button>
+          <button class="base-btn" type="button" data-base="T" style="--base-color:#ffb84d;">
+            <span class="base-letter">T</span>
+            <span class="base-meta">
+              <span class="base-name">Thymine</span>
+              <span class="base-sub">Pyrimidine · 2 bonds</span>
+            </span>
+          </button>
+          <button class="base-btn" type="button" data-base="C" style="--base-color:#3dffb5;">
+            <span class="base-letter">C</span>
+            <span class="base-meta">
+              <span class="base-name">Cytosine</span>
+              <span class="base-sub">Pyrimidine · 3 bonds</span>
+            </span>
+          </button>
+          <button class="base-btn" type="button" data-base="G" style="--base-color:#b688ff;">
+            <span class="base-letter">G</span>
+            <span class="base-meta">
+              <span class="base-name">Guanine</span>
+              <span class="base-sub">Purine · 3 bonds</span>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Free Helix Inspection Bar (Phase 3 optional view) -->
+      <div id="inspect-bar" class="interactive hidden">
+        <span style="font-size:14px; color:var(--cyan-soft);">
+          Drag to spin your completed Double Helix · Pitch 3.4 nm · Width 2.0 nm · 10 bp/turn
+        </span>
+        <button id="btn-back-timeline" class="secondary-btn" type="button">Back to Timeline</button>
+        <button id="btn-replay-inspect" class="primary-btn" type="button" style="min-height:42px; padding:8px 18px; font-size:15px;">Replay Lab</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Screen -->
+  <div id="title-screen">
+    <div class="title-card">
+      <div class="title-eyebrow">Darkroom Biophysics Lab · 1952–1953</div>
+      <h1 class="title-heading">Crack the Helix</h1>
+      <p class="title-subtitle">
+        Shine X-rays through crystallized DNA fibers to capture Photo 51, measure the spiral's dimensions, and snap the Double Helix together using Chargaff's ratios.
+      </p>
+      <div class="title-pills">
+        <span class="title-pill">1. X-Ray Photo 51</span>
+        <span class="title-pill">2. A=T · C=G Assembly</span>
+        <span class="title-pill">3. Discovery Timeline</span>
+      </div>
+      <button id="btn-start-lab" class="primary-btn" type="button">Start Lab</button>
+    </div>
+  </div>
+
+  <!-- Phase 3: Discovery Timeline & Contributor Spotlight -->
+  <div id="phase3-panel" class="hidden">
+    <div class="timeline-shell">
+      <div class="timeline-header">
+        <div>
+          <div class="modal-eyebrow">Discovery Timeline &amp; Contributor Spotlight</div>
+          <h2 class="timeline-title">Double Helix Cracked!</h2>
+          <p class="timeline-sub">
+            Click each archival dossier below to credit every scientist whose evidence unlocked DNA's 3D structure.
+          </p>
+        </div>
+      </div>
+
+      <div class="summary-stats">
+        <div class="stat-box">
+          <span class="stat-label">Final Score</span>
+          <span id="stat-score" class="stat-val">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Photo 51 Lock</span>
+          <span id="stat-lock" class="stat-val">98%</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Pairing Accuracy</span>
+          <span id="stat-accuracy" class="stat-val">100%</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Helix Metrics</span>
+          <span class="stat-val" style="font-size:14px; color:var(--cyan);">3.4nm / 2.0nm</span>
+        </div>
+      </div>
+
+      <div id="contributors-grid" class="contributors-grid"></div>
+
+      <div class="timeline-actions">
+        <button id="btn-inspect-helix" class="secondary-btn" type="button">Inspect 3D Helix</button>
+        <button id="btn-replay-lab" class="primary-btn" type="button">Replay Lab</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Backdrop (Interactive Tutorial, Concept Explanations, Archive Drawer) -->
+  <div id="modal-backdrop" class="hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div id="modal-eyebrow" class="modal-eyebrow">LAB BRIEFING</div>
+      <h2 id="modal-title" class="modal-title">Welcome to the Darkroom</h2>
+      <p id="modal-body" class="modal-body"></p>
+      <div id="modal-glossary" class="glossary-box hidden"></div>
+      <div id="modal-extra" class="hidden"></div>
+      <div class="modal-footer">
+        <div id="modal-steps" class="step-dots hidden"></div>
+        <div class="modal-footer-btns">
+          <button id="modal-secondary-btn" class="secondary-btn hidden" type="button">Skip</button>
+          <button id="modal-primary-btn" class="primary-btn" type="button" style="min-height:44px; padding:10px 20px; font-size:15px;">Continue</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

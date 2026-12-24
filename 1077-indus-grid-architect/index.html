@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Indus Grid Architect — Mohenjo-Daro Sanitation Planner</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'SpectralBold';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --clay-dark: #2c1810;
+      --clay-panel: rgba(45, 25, 17, 0.92);
+      --clay-card: #f7ead7;
+      --clay-border: #c5884a;
+      --terracotta: #b85232;
+      --terracotta-hi: #d66842;
+      --indigo: #23476b;
+      --indigo-hi: #34689a;
+      --ochre: #e5b359;
+      --text-light: #fdf4e7;
+      --text-dark: #2c1810;
+      --good: #3a8b5c;
+      --warn: #d48324;
+      --bad: #c43c32;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #2b1a12;
+      font-family: 'VarelaRound', system-ui, sans-serif;
+      color: var(--text-light);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay Root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(12px + var(--safe-top)) calc(14px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(14px + var(--safe-left));
+    }
+
+    .pointer-auto {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, rgba(44, 24, 16, 0.32), rgba(24, 14, 10, 0.78));
+      padding: 20px;
+      pointer-events: auto;
+    }
+
+    .title-tablet {
+      max-width: 540px;
+      width: 100%;
+      background: linear-gradient(170deg, rgba(54, 30, 20, 0.96), rgba(34, 20, 16, 0.96));
+      border: 3px solid var(--clay-border);
+      border-radius: 18px;
+      padding: 28px 26px 24px;
+      text-align: center;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), inset 0 0 0 2px rgba(229, 179, 89, 0.2);
+    }
+
+    .title-eyebrow {
+      display: inline-block;
+      font-size: 13px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--ochre);
+      background: rgba(35, 71, 107, 0.55);
+      border: 1px solid rgba(229, 179, 89, 0.45);
+      border-radius: 999px;
+      padding: 4px 14px;
+      margin-bottom: 10px;
+    }
+
+    .title-heading {
+      font-family: 'SpectralBold', Georgia, serif;
+      font-size: clamp(32px, 5vw, 48px);
+      line-height: 1.08;
+      margin: 0 0 10px;
+      color: #fff2dc;
+      text-shadow: 0 3px 8px rgba(0, 0, 0, 0.65);
+    }
+
+    .title-sub {
+      font-size: clamp(14px, 2vw, 16px);
+      line-height: 1.48;
+      color: #ebd6ba;
+      margin: 0 0 20px;
+    }
+
+    .title-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .pillar-chip {
+      background: rgba(255, 240, 220, 0.08);
+      border: 1px solid rgba(197, 136, 74, 0.4);
+      border-radius: 10px;
+      padding: 8px 6px;
+      font-size: 12px;
+      color: #f4dec2;
+      line-height: 1.25;
+    }
+
+    .pillar-chip strong {
+      display: block;
+      color: var(--ochre);
+      font-size: 13px;
+      margin-bottom: 2px;
+    }
+
+    .btn-primary {
+      font-family: 'SpectralBold', Georgia, serif;
+      font-size: 20px;
+      letter-spacing: 0.4px;
+      color: #fff8ee;
+      background: linear-gradient(180deg, var(--terracotta-hi), var(--terracotta));
+      border: 2px solid var(--ochre);
+      border-radius: 12px;
+      padding: 13px 34px;
+      min-height: 48px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+      transition: transform 0.1s ease, filter 0.12s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-primary:active {
+      transform: translateY(2px);
+    }
+
+    .btn-secondary {
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 14px;
+      color: #fdf4e7;
+      background: rgba(35, 71, 107, 0.88);
+      border: 1.5px solid rgba(229, 179, 89, 0.55);
+      border-radius: 10px;
+      padding: 8px 14px;
+      min-height: 40px;
+      cursor: pointer;
+      transition: background 0.12s ease, transform 0.1s ease;
+    }
+
+    .btn-secondary:hover {
+      background: var(--indigo-hi);
+    }
+
+    .btn-secondary:active {
+      transform: translateY(1px);
+    }
+
+    /* Top HUD Bar */
+    #top-hud {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--clay-panel);
+      border: 2px solid var(--clay-border);
+      border-radius: 14px;
+      padding: 6px 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+      pointer-events: auto;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: rgba(255, 240, 215, 0.08);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #d7b992;
+      display: block;
+      line-height: 1.1;
+    }
+
+    .stat-value {
+      font-family: 'SpectralBold', Georgia, serif;
+      font-size: 17px;
+      color: #fff6e8;
+      line-height: 1.1;
+    }
+
+    .health-bar-wrap {
+      width: 68px;
+      height: 8px;
+      background: rgba(0, 0, 0, 0.45);
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      margin-top: 2px;
+    }
+
+    .health-bar-fill {
+      height: 100%;
+      width: 80%;
+      background: var(--good);
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    .hud-right-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .objective-pill {
+      background: linear-gradient(180deg, rgba(35, 71, 107, 0.94), rgba(24, 50, 77, 0.94));
+      border: 2px solid var(--ochre);
+      border-radius: 12px;
+      padding: 6px 12px;
+      max-width: 280px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    .objective-title {
+      font-family: 'SpectralBold', Georgia, serif;
+      font-size: 13px;
+      color: var(--ochre);
+      line-height: 1.2;
+    }
+
+    .objective-detail {
+      font-size: 12px;
+      color: #edf5ff;
+      line-height: 1.25;
+      margin-top: 2px;
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 6px 11px;
+      border-radius: 11px;
+      background: var(--clay-panel);
+      border: 2px solid var(--clay-border);
+      color: #fff2dc;
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .icon-btn.active {
+      background: var(--indigo);
+      border-color: var(--ochre);
+    }
+
+    /* Interactive Tutorial Banner */
+    #tutorial-banner {
+      align-self: center;
+      max-width: 600px;
+      width: 100%;
+      background: linear-gradient(180deg, rgba(247, 234, 215, 0.97), rgba(235, 214, 184, 0.97));
+      color: var(--text-dark);
+      border: 2.5px solid var(--terracotta);
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 6px;
+      pointer-events: auto;
+    }
+
+    .tut-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      background: var(--terracotta);
+      color: #fff8ee;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 3px;
+    }
+
+    .tut-title {
+      font-family: 'SpectralBold', Georgia, serif;
+      font-size: 16px;
+      color: #2c1810;
+      margin: 0 0 2px;
+    }
+
+    .tut-body {
+      font-size: 13px;
+      line-height: 1.35;
+      color: #462a1d;
+      margin: 0;
+    }
+
+    .tut-skip {
+      background: rgba(44, 24, 16, 0.1);
+      color: #5c3624;
+      border: 1px solid rgba(44, 24, 16, 0.25);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      min-height: 36px;
+    }
+
+    /* Toast Notification */
+    #toast-bar {
+      align-self: center;
+      background: rgba(35, 71, 107, 0.95);
+      color: #fff6e8;
+      border: 2px solid var(--ochre);
+      border-radius: 999px;
+      padding: 7px 18px;
+      font-size: 14px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+      margin-bottom: 8px;
+      text-align: center;
+      max-width: 92vw;
+    }
+
+    /* Bottom Tool Dock */
+    #bottom-hud {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+
+    #tool-dock {
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: var(--clay-panel);
+      border: 2px solid var(--clay-border);
+      border-radius: 16px;
+      padding: 7px 9px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
+      pointer-events: auto;
+      max-width: 100%;
+    }
+
+    .tool-btn {
+      min-width: 82px;
+      min-height: 52px;
+      padding: 6px 10px;
+      border-radius: 11px;
+      background: rgba(255, 240, 215, 0.08);
+      border: 2px solid rgba(197, 136, 74, 0.35);
+      color: #fdf4e7;
+      font-family: 'VarelaRound', sans-serif;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: transform 0.1s ease, background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .tool-btn:hover {
+      background: rgba(255, 240, 215, 0.16);
+    }
+
+    .tool-btn.selected {
+      background: linear-gradient(180deg, var(--terracotta-hi), var(--terracotta));
+      border-color: var(--ochre);
+      box-shadow: 0 0 0 2px rgba(229, 179, 89, 0.35);
+      transform: translateY(-2px);
+    }
+
+    .tool-btn-name {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .tool-btn-meta {
+      font-size: 11px;
+      color: #ebd0a7;
+      line-height: 1.1;
+    }
+
+    .tool-btn.selected .tool-btn-meta {
+      color: #fff6e5;
+    }
+
+    /* Modals (Educational Cards, Trade Weights Mini-Check, Field Guide) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(20, 12, 8, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      max-width: 500px;
+      width: 100%;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--clay-card);
+      color: var(--text-dark);
+      border: 3px solid var(--terracotta);
+      border-radius: 18px;
+      padding: 22px 22px 18px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.58);
+    }
+
+    .modal-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      color: #fff;
+      background: var(--indigo);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .modal-title {
+      font-family: 'SpectralBold', Georgia, serif;
+      font-size: 24px;
+      line-height: 1.15;
+      margin: 0 0 10px;
+      color: #2c1810;
+    }
+
+    .modal-text {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #3d2418;
+      margin: 0 0 12px;
+    }
+
+    .real-world-box {
+      background: rgba(35, 71, 107, 0.1);
+      border-left: 4px solid var(--indigo);
+      border-radius: 0 10px 10px 0;
+      padding: 10px 12px;
+      margin: 12px 0 16px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #1e354d;
+    }
+
+    .real-world-box strong {
+      display: block;
+      color: var(--indigo);
+      margin-bottom: 2px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    /* Trade Weights Balance Scale */
+    .scale-stage {
+      background: #ead5b7;
+      border: 2px solid #c5884a;
+      border-radius: 14px;
+      padding: 14px 12px;
+      margin: 10px 0 14px;
+      text-align: center;
+    }
+
+    .scale-beam-wrap {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 8px 6px;
+      transition: transform 0.25s ease;
+    }
+
+    .scale-pan {
+      flex: 1;
+      background: rgba(44, 24, 16, 0.08);
+      border: 2px solid #8a562d;
+      border-radius: 10px;
+      padding: 10px 8px;
+      min-height: 76px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .scale-pan-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: #6d4324;
+      margin-bottom: 4px;
+    }
+
+    .scale-pan-val {
+      font-family: 'SpectralBold', Georgia, serif;
+      font-size: 22px;
+      color: #2c1810;
+    }
+
+    .scale-status {
+      font-size: 14px;
+      font-weight: 700;
+      margin-top: 8px;
+      color: var(--indigo);
+    }
+
+    .weight-buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .weight-stone-btn {
+      min-height: 54px;
+      background: linear-gradient(180deg, #756b5e, #524a40);
+      color: #fff6e8;
+      border: 2px solid #352f28;
+      border-radius: 10px;
+      font-family: 'SpectralBold', Georgia, serif;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 0 #2d2721;
+    }
+
+    .weight-stone-btn span {
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 11px;
+      color: #e4d6c2;
+    }
+
+    .weight-stone-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #2d2721;
+    }
+
+    .glossary-item {
+      border-bottom: 1px solid rgba(197, 136, 74, 0.35);
+      padding: 10px 0;
+    }
+    .glossary-item:last-child {
+      border-bottom: none;
+    }
+    .glossary-item h4 {
+      font-family: 'SpectralBold', Georgia, serif;
+      margin: 0 0 4px;
+      font-size: 17px;
+      color: var(--terracotta);
+    }
+    .glossary-item p {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #3d2418;
+    }
+
+    /* Responsive adjustments for narrow & mobile viewports */
+    @media (max-width: 720px) {
+      #ui-root {
+        padding: calc(8px + var(--safe-top)) calc(8px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(8px + var(--safe-left));
+      }
+      .hud-stats {
+        padding: 5px 8px;
+        gap: 5px;
+      }
+      .stat-pill {
+        padding: 2px 6px;
+      }
+      .stat-value {
+        font-size: 15px;
+      }
+      .objective-pill {
+        max-width: 100%;
+        padding: 5px 10px;
+      }
+      .tool-btn {
+        min-width: 62px;
+        min-height: 46px;
+        padding: 5px 7px;
+      }
+      .tool-btn-name {
+        font-size: 12px;
+      }
+      .title-pillars {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-height: 460px) {
+      /* Compact landscape phone layout */
+      #tutorial-banner {
+        padding: 6px 10px;
+        margin-top: 4px;
+      }
+      .tut-title {
+        font-size: 14px;
+      }
+      .tut-body {
+        font-size: 12px;
+      }
+      .tool-btn {
+        min-height: 44px;
+        padding: 4px 8px;
+      }
+      .title-tablet {
+        padding: 16px 18px;
+      }
+      .title-pillars {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-tablet">
+      <div class="title-eyebrow">Mohenjo-Daro • c. 2500 BCE</div>
+      <h1 class="title-heading">Indus Grid Architect</h1>
+      <p class="title-sub">
+        Plan a spotless Bronze-Age city along the indigo Indus River. Build right-angle mud-brick streets, connect gravity-fed covered drains, keep wells clean, and verify standardized stone trade weights!
+      </p>
+      <div class="title-pillars">
+        <div class="pillar-chip"><strong>Grid &amp; Elevation</strong>Use terrain slope to guide downhill water flow.</div>
+        <div class="pillar-chip"><strong>Clean Sanitation</strong>Clear silt blockages &amp; trace polluted wells.</div>
+        <div class="pillar-chip"><strong>Fair Trade</strong>Inspect cubical stone weights in the market.</div>
+      </div>
+      <button id="btn-start-game" class="btn-primary" type="button">Begin City Planning</button>
+    </div>
+  </div>
+
+  <!-- Main Gameplay HUD Overlay -->
+  <div id="ui-root" class="hidden">
+    <div>
+      <div id="top-hud">
+        <div class="hud-stats" aria-label="City status">
+          <div class="stat-pill">
+            <div>
+              <span class="stat-label">Civic Health</span>
+              <span id="hud-health-val" class="stat-value">85%</span>
+              <div class="health-bar-wrap"><div id="hud-health-fill" class="health-bar-fill"></div></div>
+            </div>
+          </div>
+          <div class="stat-pill">
+            <div>
+              <span class="stat-label">Reputation</span>
+              <span id="hud-rep-val" class="stat-value">100</span>
+            </div>
+          </div>
+          <div class="stat-pill">
+            <div>
+              <span class="stat-label">Population</span>
+              <span id="hud-pop-val" class="stat-value">24</span>
+            </div>
+          </div>
+          <div class="stat-pill">
+            <div>
+              <span class="stat-label">Clay Bricks</span>
+              <span id="hud-bricks-val" class="stat-value">160</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-right-group">
+          <div class="objective-pill" id="hud-objective">
+            <div class="objective-title" id="hud-obj-title">District 1: Riverfront Quarter</div>
+            <div class="objective-detail" id="hud-obj-detail">Houses 2/4 • Drains Clean • Stalls 0/1</div>
+          </div>
+          <button id="btn-elev-toggle" class="icon-btn active" type="button" title="Toggle elevation numbers">Elev: ON</button>
+          <button id="btn-guide" class="icon-btn" type="button" title="Open Harappan Field Guide">Guide</button>
+          <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio">Sound</button>
+        </div>
+      </div>
+
+      <!-- Interactive Step-by-Step Tutorial Banner -->
+      <div id="tutorial-banner" class="hidden">
+        <div>
+          <span id="tut-step-badge" class="tut-badge">Step 1 of 5</span>
+          <h3 id="tut-title" class="tut-title">Lay a Right-Angle Grid Street</h3>
+          <p id="tut-body" class="tut-body">Select the Street tool below and tap the glowing tile to extend Mohenjo-Daro's grid.</p>
+        </div>
+        <button id="btn-tut-skip" class="tut-skip" type="button">Skip Guide</button>
+      </div>
+    </div>
+
+    <div id="bottom-hud">
+      <div id="toast-bar" class="hidden"></div>
+      <div id="tool-dock" role="toolbar" aria-label="City building tools">
+        <button class="tool-btn selected" data-tool="street" type="button">
+          <span class="tool-btn-name">Street</span>
+          <span class="tool-btn-meta">5 Bricks</span>
+        </button>
+        <button class="tool-btn" data-tool="house" type="button">
+          <span class="tool-btn-name">House</span>
+          <span class="tool-btn-meta">15 Bricks</span>
+        </button>
+        <button class="tool-btn" data-tool="drain" type="button">
+          <span class="tool-btn-name">Brick Drain</span>
+          <span class="tool-btn-meta">8 Bricks</span>
+        </button>
+        <button class="tool-btn" data-tool="well" type="button">
+          <span class="tool-btn-name">Well</span>
+          <span class="tool-btn-meta">20 Bricks</span>
+        </button>
+        <button class="tool-btn" data-tool="great_bath" type="button">
+          <span class="tool-btn-name">Great Bath</span>
+          <span class="tool-btn-meta">40 Bricks</span>
+        </button>
+        <button class="tool-btn" data-tool="inspect" type="button">
+          <span class="tool-btn-name">Inspect / Clear</span>
+          <span class="tool-btn-meta">Free</span>
+        </button>
+        <button class="tool-btn" data-tool="demolish" type="button">
+          <span class="tool-btn-name">Clear Tile</span>
+          <span class="tool-btn-meta">Refund</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Educational Pop-up Explanation Modal -->
+  <div id="edu-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <span id="edu-modal-tag" class="modal-tag">Civic Engineering Discovery</span>
+      <h2 id="edu-modal-title" class="modal-title">Gravity-Fed Covered Drains</h2>
+      <p id="edu-modal-text" class="modal-text"></p>
+      <div class="real-world-box">
+        <strong>Real-World Connection</strong>
+        <span id="edu-modal-realworld"></span>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-edu-close" class="btn-primary" type="button">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Standardized Stone Trade Weights Mini-Check Modal -->
+  <div id="weights-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <span class="modal-tag">Market Inspection • Standardized Weights</span>
+      <h2 class="modal-title">Verify Merchant Stone Weights</h2>
+      <p id="weights-prompt" class="modal-text">
+        Indus merchants used standardized cubical chert weights in powers of two (1, 2, 4, 8). Add stone cubes to the right pan to balance the merchant's goods evenly!
+      </p>
+      <div class="scale-stage">
+        <div id="scale-beam" class="scale-beam-wrap">
+          <div class="scale-pan">
+            <span class="scale-pan-title" id="scale-goods-label">Grain Sack</span>
+            <span class="scale-pan-val" id="scale-target-val">6 units</span>
+          </div>
+          <div class="scale-pan">
+            <span class="scale-pan-title">Standard Weights</span>
+            <span class="scale-pan-val" id="scale-current-val">0 units</span>
+          </div>
+        </div>
+        <div id="scale-status" class="scale-status">Add stone weights to balance the scale.</div>
+      </div>
+      <div class="weight-buttons">
+        <button class="weight-stone-btn" data-weight="1" type="button">+1<span>cube</span></button>
+        <button class="weight-stone-btn" data-weight="2" type="button">+2<span>cube</span></button>
+        <button class="weight-stone-btn" data-weight="4" type="button">+4<span>cube</span></button>
+        <button class="weight-stone-btn" data-weight="8" type="button">+8<span>cube</span></button>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-weights-reset" class="btn-secondary" type="button">Clear Pan</button>
+        <button id="btn-weights-cancel" class="btn-secondary" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Harappan Field Guide / Glossary Modal -->
+  <div id="guide-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <span class="modal-tag">K–12 Historical Reference</span>
+      <h2 class="modal-title">Mohenjo-Daro Field Guide</h2>
+      <div id="guide-content"></div>
+      <div class="modal-actions">
+        <button id="btn-guide-close" class="btn-primary" type="button">Back to City</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

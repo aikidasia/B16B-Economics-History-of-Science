@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Charting the Rift — Plate Tectonics &amp; Wegener's Vindication</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-root">
+    <div id="game-canvas-wrap"></div>
+
+    <!-- Diegetic HTML/CSS Overlay Layer -->
+    <div id="ui-overlay" aria-live="polite">
+      <!-- Top HUD Bar (shown during active gameplay) -->
+      <header id="hud-bar" class="hud-bar hidden">
+        <div class="hud-left">
+          <div class="hud-badge phase-badge" id="hud-phase">PHASE I · CLUES</div>
+          <div class="hud-stat" id="hud-progress">Clues: 0 / 4</div>
+          <div class="hud-stat score-stat" id="hud-score">Score: 0</div>
+        </div>
+        <div class="hud-right">
+          <button type="button" id="btn-glossary" class="hud-btn" title="Open Scientific Field Guide">
+            Field Guide
+          </button>
+          <button type="button" id="btn-mute" class="hud-btn" title="Toggle Sound" aria-label="Toggle Sound">
+            Sound: On
+          </button>
+        </div>
+      </header>
+
+      <!-- Active Objective Pill (compact, top-center under HUD) -->
+      <div id="objective-banner" class="objective-banner hidden">
+        <span id="objective-text">Drag matching clues across the Atlantic Ocean.</span>
+      </div>
+
+      <!-- Mentor Marie Tharp Bottom Dialogue / Tutorial Strip -->
+      <aside id="mentor-bar" class="mentor-bar hidden" role="region" aria-label="Mentor Guidance">
+        <div class="mentor-portrait-frame">
+          <img src="assets/sprites/marie_portrait.png" alt="Marie Tharp, Ocean Cartographer" class="mentor-portrait">
+        </div>
+        <div class="mentor-content">
+          <div class="mentor-header">
+            <span class="mentor-name">Marie Tharp</span>
+            <span class="mentor-role" id="mentor-tag">Ocean-Floor Cartographer · 1952</span>
+          </div>
+          <p class="mentor-text" id="mentor-text"></p>
+        </div>
+        <div class="mentor-actions" id="mentor-actions">
+          <button type="button" id="btn-mentor-next" class="primary-btn compact-btn">Next</button>
+        </div>
+      </aside>
+
+      <!-- Title Screen Overlay (floats over live animated Atlantic map) -->
+      <section id="title-screen" class="overlay-screen">
+        <div class="title-card parchment-card">
+          <div class="title-era-tag">LAMONT GEOLOGICAL OBSERVATORY · 1912–1957</div>
+          <h1 class="game-title">Charting the Rift</h1>
+          <p class="game-subtitle">
+            Link ancient fossils across the Atlantic, refute peer-review skeptics, and trace Marie Tharp's hand-drawn sonar profiles to prove Plate Tectonics.
+          </p>
+          <div class="title-features">
+            <span class="feature-chip">I. Wegener's Clues</span>
+            <span class="feature-chip">II. Peer Review Defense</span>
+            <span class="feature-chip">III. Mid-Atlantic Sonar</span>
+          </div>
+          <button type="button" id="btn-start" class="primary-btn start-btn" disabled>
+            Preparing Chart...
+          </button>
+          <p class="title-hint" id="title-hint">Drag &amp; tap directly on the ocean chart</p>
+        </div>
+      </section>
+
+      <!-- Educational Concept Pop-Up Modal -->
+      <div id="concept-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="concept-title">
+        <div class="parchment-card concept-card">
+          <div class="concept-header">
+            <span class="concept-era" id="concept-era">1912 · SCIENCE CONCEPT</span>
+            <span class="concept-badge" id="concept-badge">NEW DISCOVERY</span>
+          </div>
+          <h2 class="concept-title" id="concept-title">Continental Drift</h2>
+          <p class="concept-body" id="concept-body"></p>
+          <div class="concept-realworld">
+            <div class="realworld-label">REAL-WORLD SCIENCE WORKFLOW</div>
+            <p class="realworld-text" id="concept-realworld"></p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" id="btn-concept-close" class="primary-btn">Continue Charting</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scientific Field Guide / Glossary Modal -->
+      <div id="glossary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="glossary-heading">
+        <div class="parchment-card glossary-card">
+          <div class="glossary-header">
+            <h2 id="glossary-heading" class="concept-title">Cartographer's Field Guide</h2>
+            <button type="button" id="btn-glossary-close" class="secondary-btn compact-btn">Close</button>
+          </div>
+          <p class="glossary-intro">Plain-language definitions of every geological concept discovered on your expedition.</p>
+          <div id="glossary-list" class="glossary-list"></div>
+        </div>
+      </div>
+
+      <!-- 1950s Front-Page Newspaper Finale Modal -->
+      <div id="newspaper-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="news-headline">
+        <div class="newspaper-sheet">
+          <div class="news-masthead">
+            <span class="news-vol">VOL. XLVII · NO. 142</span>
+            <span class="news-paper-name">THE ATLANTIC SCIENCE CHRONICLE</span>
+            <span class="news-date">AUTUMN 1957 · 5¢</span>
+          </div>
+          <div class="news-banner-rule"></div>
+          <div class="news-kicker">EXTRA EDITION · OCEAN FLOOR MAPPED BY HAND</div>
+          <h2 class="news-headline" id="news-headline">RIFT VALLEY PROVES WEGENER RIGHT!</h2>
+          <p class="news-subhead">
+            Cartographer Marie Tharp's Hand-Drawn Sonar Profiles Reveal 40,000-Mile Mid-Ocean Seam Splitting the Atlantic Floor
+          </p>
+          <div class="news-columns">
+            <div class="news-col">
+              <p>
+                <strong>NEW YORK —</strong> Forty-five years after meteorologist Alfred Wegener was ridiculed for suggesting South America and Africa once fit like puzzle pieces, newly drafted bathymetric maps have solved the mystery of how continents move.
+              </p>
+              <p>
+                By plotting thousands of shipboard sonar depth readings into hand-drawn profiles, oceanographer <strong>Marie Tharp</strong> uncovered a dramatic V-shaped Rift Valley running down the spine of the Mid-Atlantic Ridge—where rising magma forges brand-new crust and pushes tectonic plates apart.
+              </p>
+            </div>
+            <div class="news-col news-stats-box">
+              <div class="news-stats-title">EXPEDITION DISPATCH</div>
+              <div class="news-stat-row"><span>Continental Clues Linked</span><strong id="final-clues">4 / 4</strong></div>
+              <div class="news-stat-row"><span>Peer Objections Refuted</span><strong id="final-objections">0</strong></div>
+              <div class="news-stat-row"><span>Sonar Transects Mapped</span><strong id="final-sonar">3 / 3</strong></div>
+              <div class="news-stat-row total-row"><span>Cartography Score</span><strong id="final-score">0</strong></div>
+            </div>
+          </div>
+          <div class="news-footer">
+            <button type="button" id="btn-play-again" class="primary-btn start-btn">Chart Again</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
