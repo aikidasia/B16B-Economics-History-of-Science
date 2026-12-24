@@ -1,0 +1,1000 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Ink, Type &amp; Trade — 1440s Printing Press Revolution</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'MedievalSharp';
+      src: url('assets/fonts/MedievalSharp.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment-light: #f6ecd5;
+      --parchment-mid: #ead7b0;
+      --parchment-dark: #d4b986;
+      --ink-black: #231910;
+      --ink-muted: #55412e;
+      --brass-light: #e0b960;
+      --brass-mid: #b3842f;
+      --brass-dark: #755117;
+      --wax-red: #9c2b22;
+      --wax-red-dark: #6e1a14;
+      --verdigris: #2b6b57;
+      --verdigris-light: #e2f1ea;
+      --shadow-soft: 0 6px 20px rgba(24, 15, 6, 0.34);
+      --font-display: 'MedievalSharp', Georgia, serif;
+      --font-body: 'Spectral', Georgia, serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #cbb68f;
+      font-family: var(--font-body);
+      color: var(--ink-black);
+      user-select: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Full-viewport diegetic UI overlay */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding:
+        max(10px, env(safe-area-inset-top))
+        max(12px, env(safe-area-inset-right))
+        max(10px, env(safe-area-inset-bottom))
+        max(12px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Brass-framed parchment panel */
+    .parchment-panel {
+      background: linear-gradient(180deg, var(--parchment-light) 0%, var(--parchment-mid) 100%);
+      border: 2px solid var(--brass-dark);
+      box-shadow: inset 0 0 0 1px rgba(255, 244, 214, 0.65), var(--shadow-soft);
+      border-radius: 8px;
+      color: var(--ink-black);
+    }
+
+    /* Top HUD Bar */
+    #hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-left: 44px; /* Keep clear of host Play menu top-left */
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px 10px;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      background: rgba(255, 250, 236, 0.65);
+      border: 1px solid rgba(117, 81, 23, 0.45);
+      border-radius: 5px;
+      font-size: 14px;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .stat-pill .stat-label {
+      color: var(--ink-muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-pill .stat-val {
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--ink-black);
+    }
+
+    .stat-pill.highlight-lit .stat-val { color: var(--verdigris); }
+    .stat-pill.highlight-acc .stat-val { color: #7a4c11; }
+    .stat-pill.highlight-gold .stat-val { color: #8c5a08; }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .crest-strip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+    }
+
+    .crest-badge-mini {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1.5px solid var(--brass-dark);
+      background: rgba(35, 25, 16, 0.12);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      opacity: 0.35;
+      filter: grayscale(1);
+      transition: transform 0.25s ease, opacity 0.25s ease, filter 0.25s ease;
+    }
+
+    .crest-badge-mini.unlocked {
+      opacity: 1;
+      filter: none;
+      border-color: var(--brass-light);
+      box-shadow: 0 0 8px rgba(224, 185, 96, 0.7);
+    }
+
+    .crest-badge-mini img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 14px;
+      padding: 8px 13px;
+      min-height: 38px;
+      border-radius: 6px;
+      border: 2px solid var(--brass-dark);
+      background: linear-gradient(180deg, #f5e6c5 0%, #dfc48f 100%);
+      color: var(--ink-black);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 2px 0 var(--brass-dark);
+      transition: transform 0.08s ease, filter 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      filter: brightness(1.05);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+      box-shadow: 0 1px 0 var(--brass-dark);
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #b93a2f 0%, var(--wax-red) 100%);
+      border-color: var(--wax-red-dark);
+      color: #fff6e6;
+      box-shadow: 0 2px 0 var(--wax-red-dark);
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #e8c56e 0%, #c19135 100%);
+      border-color: #6b4911;
+      color: #231607;
+      box-shadow: 0 2px 0 #6b4911;
+    }
+
+    .btn-green {
+      background: linear-gradient(180deg, #37826a 0%, var(--verdigris) 100%);
+      border-color: #194537;
+      color: #f6fffb;
+      box-shadow: 0 2px 0 #194537;
+    }
+
+    .btn-icon {
+      padding: 6px 10px;
+      min-width: 38px;
+    }
+
+    /* Middle zone: Event Banner + Tutorial Banner + Apprentice Card */
+    #hud-middle {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-top: 6px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    #left-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 320px;
+    }
+
+    #tutorial-banner {
+      padding: 10px 12px;
+      border-left: 5px solid var(--wax-red);
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    #tutorial-banner .tut-step {
+      font-family: var(--font-display);
+      font-size: 16px;
+      color: var(--wax-red);
+      margin-bottom: 3px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #event-banner {
+      padding: 9px 12px;
+      border-left: 5px solid #b85d0b;
+      background: linear-gradient(180deg, #fff1d6 0%, #f1d4a4 100%);
+      font-size: 13.5px;
+      line-height: 1.3;
+    }
+
+    #event-banner .ev-title {
+      font-weight: 700;
+      color: var(--wax-red-dark);
+      margin-bottom: 2px;
+    }
+
+    #apprentice-widget {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 10px;
+      max-width: 280px;
+    }
+
+    #apprentice-widget img {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 2px solid var(--brass-dark);
+      background: #e6d5b2;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .apprentice-info {
+      flex: 1;
+      min-width: 0;
+      font-size: 13px;
+      line-height: 1.25;
+    }
+
+    .apprentice-name {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .apprentice-status {
+      color: var(--ink-muted);
+      font-size: 12.5px;
+    }
+
+    .apprentice-status.break-needed {
+      color: var(--wax-red);
+      font-weight: 700;
+    }
+
+    #apprentice-actions {
+      display: flex;
+      gap: 5px;
+      margin-top: 5px;
+      flex-wrap: wrap;
+    }
+
+    #apprentice-actions .btn {
+      padding: 4px 8px;
+      min-height: 30px;
+      font-size: 12px;
+    }
+
+    /* Town Workshop / Trade Drawer */
+    #town-drawer {
+      width: 370px;
+      max-width: min(370px, calc(100vw - 24px));
+      max-height: calc(100dvh - 125px);
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-self: flex-end;
+    }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      border-bottom: 1.5px solid rgba(117, 81, 23, 0.4);
+      padding-bottom: 8px;
+    }
+
+    .drawer-title {
+      font-family: var(--font-display);
+      font-size: 22px;
+      line-height: 1.1;
+      color: var(--ink-black);
+    }
+
+    .drawer-subtitle {
+      font-size: 13px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .drawer-section {
+      background: rgba(255, 250, 236, 0.55);
+      border: 1px solid rgba(117, 81, 23, 0.35);
+      border-radius: 6px;
+      padding: 9px 10px;
+    }
+
+    .section-heading {
+      font-weight: 700;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--brass-dark);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .market-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .market-card {
+      background: rgba(246, 236, 213, 0.8);
+      border: 1px solid rgba(117, 81, 23, 0.35);
+      border-radius: 5px;
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 13px;
+    }
+
+    .price-tag {
+      font-weight: 700;
+      color: #7c4f0a;
+    }
+
+    .price-tag.shortage {
+      color: var(--wax-red);
+    }
+
+    .selector-row {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-bottom: 7px;
+    }
+
+    .chip-btn {
+      flex: 1;
+      min-width: 90px;
+      padding: 6px 8px;
+      border-radius: 5px;
+      border: 1.5px solid var(--brass-dark);
+      background: rgba(255, 249, 235, 0.7);
+      font-family: var(--font-body);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-black);
+      cursor: pointer;
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .chip-btn.active {
+      background: var(--ink-black);
+      color: var(--parchment-light);
+      border-color: var(--brass-light);
+    }
+
+    .economics-box {
+      font-size: 12.5px;
+      line-height: 1.35;
+      color: var(--ink-muted);
+      background: rgba(212, 185, 134, 0.25);
+      border-radius: 5px;
+      padding: 6px 8px;
+      margin-bottom: 7px;
+    }
+
+    .progress-bar-wrap {
+      height: 12px;
+      background: rgba(35, 25, 16, 0.16);
+      border: 1px solid var(--brass-dark);
+      border-radius: 6px;
+      overflow: hidden;
+      margin: 5px 0;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--brass-mid), var(--brass-light));
+      transition: width 0.15s linear;
+    }
+
+    .order-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px dashed rgba(117, 81, 23, 0.3);
+      font-size: 13px;
+    }
+
+    .order-item:last-child {
+      border-bottom: none;
+    }
+
+    /* Bottom bar: Map zoom + Year / Books Printed ticker */
+    #hud-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .year-ticker {
+      padding: 6px 12px;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .year-ticker strong {
+      font-family: var(--font-display);
+      font-size: 17px;
+      color: var(--wax-red);
+    }
+
+    .map-controls {
+      display: flex;
+      gap: 5px;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(35, 23, 10, 0.35) 0%, rgba(20, 12, 4, 0.72) 100%);
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      padding: 24px 26px;
+      text-align: center;
+      border-width: 3px;
+    }
+
+    .title-eyebrow {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--wax-red);
+      margin-bottom: 4px;
+    }
+
+    .title-heading {
+      font-family: var(--font-display);
+      font-size: clamp(32px, 6vw, 48px);
+      line-height: 1.08;
+      margin: 0 0 10px 0;
+      color: var(--ink-black);
+      text-shadow: 0 1px 0 rgba(255, 245, 220, 0.8);
+    }
+
+    .title-desc {
+      font-size: 15.5px;
+      line-height: 1.45;
+      color: var(--ink-muted);
+      margin: 0 0 16px 0;
+    }
+
+    .title-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .pillar-box {
+      background: rgba(255, 250, 238, 0.65);
+      border: 1px solid rgba(117, 81, 23, 0.4);
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 12.5px;
+      line-height: 1.3;
+    }
+
+    .pillar-box strong {
+      display: block;
+      color: var(--ink-black);
+      margin-bottom: 2px;
+      font-size: 13px;
+    }
+
+    .title-cta-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-start {
+      font-family: var(--font-display);
+      font-size: 21px;
+      padding: 12px 28px;
+      min-height: 50px;
+      letter-spacing: 0.03em;
+    }
+
+    /* Modals (Concept Pop-Up, Proofreading, Glossary, Victory) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(22, 14, 6, 0.62);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      max-width: 520px;
+      width: 100%;
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      padding: 20px 22px;
+      border-width: 3px;
+    }
+
+    .modal-badge {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: var(--wax-red);
+      color: #fff6e6;
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: 25px;
+      line-height: 1.15;
+      margin: 0 0 8px 0;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--ink-black);
+      margin-bottom: 12px;
+    }
+
+    .history-callout {
+      background: rgba(43, 107, 87, 0.11);
+      border-left: 4px solid var(--verdigris);
+      padding: 9px 11px;
+      border-radius: 0 5px 5px 0;
+      font-size: 13.5px;
+      line-height: 1.4;
+      margin-bottom: 14px;
+    }
+
+    .proof-sample {
+      background: #fcf6e6;
+      border: 1.5px dashed var(--brass-dark);
+      border-radius: 6px;
+      padding: 11px 12px;
+      font-style: italic;
+      font-size: 15px;
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+
+    .proof-options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .proof-option-btn {
+      text-align: left;
+      justify-content: flex-start;
+      white-space: normal;
+      padding: 10px 12px;
+      font-weight: 400;
+      font-size: 14.5px;
+      line-height: 1.35;
+    }
+
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .glossary-entry {
+      background: rgba(255, 250, 238, 0.65);
+      border: 1px solid rgba(117, 81, 23, 0.35);
+      border-radius: 6px;
+      padding: 9px 11px;
+      font-size: 13.5px;
+      line-height: 1.4;
+    }
+
+    .glossary-entry strong {
+      display: block;
+      font-size: 15px;
+      color: var(--wax-red-dark);
+      margin-bottom: 2px;
+    }
+
+    /* Responsive adjustments for narrow & portrait phone viewports */
+    @media (max-width: 720px) {
+      #hud-top {
+        padding-left: 42px;
+        gap: 5px;
+      }
+      .hud-stats {
+        padding: 4px 6px;
+        gap: 4px;
+      }
+      .stat-pill {
+        padding: 2px 6px;
+        font-size: 13px;
+      }
+      .stat-pill .stat-label {
+        display: none;
+      }
+      #hud-middle {
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-end;
+      }
+      #left-stack {
+        max-width: 100%;
+      }
+      #town-drawer {
+        width: 100%;
+        max-width: 100%;
+        max-height: 48dvh;
+      }
+      .title-pillars {
+        grid-template-columns: 1fr;
+      }
+      .btn {
+        min-height: 44px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      /* Landscape phone */
+      #town-drawer {
+        width: 330px;
+        max-height: 100%;
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      #hud-top {
+        padding-left: 42px;
+      }
+      .btn {
+        min-height: 36px;
+        padding: 5px 9px;
+      }
+      .title-card {
+        padding: 14px 18px;
+      }
+      .title-pillars {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Top HUD -->
+    <div id="hud-top" class="hidden">
+      <div class="parchment-panel hud-stats interactive" aria-label="Resources and Progress">
+        <div class="stat-pill highlight-gold" title="Florins (Gold Currency)">
+          <span aria-hidden="true">🪙</span>
+          <span class="stat-label">Florins</span>
+          <span class="stat-val" id="stat-florins">140</span>
+        </div>
+        <div class="stat-pill" title="Rag Paper Reams">
+          <span aria-hidden="true">📜</span>
+          <span class="stat-label">Paper</span>
+          <span class="stat-val" id="stat-paper">35</span>
+        </div>
+        <div class="stat-pill" title="Lampblack Ink &amp; Type Alloy">
+          <span aria-hidden="true">🖋️</span>
+          <span class="stat-label">Ink</span>
+          <span class="stat-val" id="stat-ink">25</span>
+        </div>
+        <div class="stat-pill highlight-lit" title="European Vernacular Literacy">
+          <span aria-hidden="true">📖</span>
+          <span class="stat-label">Literacy</span>
+          <span class="stat-val" id="stat-literacy">4%</span>
+        </div>
+        <div class="stat-pill highlight-acc" title="Scientific Diagram Accuracy">
+          <span aria-hidden="true">📐</span>
+          <span class="stat-label">Accuracy</span>
+          <span class="stat-val" id="stat-accuracy">12%</span>
+        </div>
+      </div>
+
+      <div class="hud-actions interactive">
+        <div class="parchment-panel crest-strip" id="crest-strip" title="Unlocked Press Marks &amp; Royal Crests">
+          <span class="crest-badge-mini" id="crest-mark1" title="Golden Press Mark I (+20% Sale Prices)">
+            <img src="assets/sprites/golden_press_mark.png" alt="Golden Press Mark I">
+          </span>
+          <span class="crest-badge-mini" id="crest-mark2" title="Master's Colophon (+35% Sale Prices)">
+            <img src="assets/sprites/golden_press_mark.png" alt="Master's Colophon">
+          </span>
+          <span class="crest-badge-mini" id="crest-royal" title="Royal Crest of Letters (+50% Sale Prices)">
+            <img src="assets/sprites/royal_crest.png" alt="Royal Crest">
+          </span>
+        </div>
+        <button class="btn btn-icon" id="btn-glossary" title="Historical Guide &amp; Glossary">Guide</button>
+        <button class="btn btn-icon" id="btn-mute" title="Toggle Audio">Sound: On</button>
+      </div>
+    </div>
+
+    <!-- Middle area: Left notifications/apprentice + Right town drawer -->
+    <div id="hud-middle" class="hidden">
+      <div id="left-stack">
+        <div id="tutorial-banner" class="parchment-panel interactive hidden">
+          <div class="tut-step">
+            <span id="tut-title">Step 1 of 4</span>
+            <button class="btn" id="btn-skip-tut" style="min-height:26px;padding:2px 8px;font-size:12px;">Skip</button>
+          </div>
+          <div id="tut-text"></div>
+        </div>
+
+        <div id="event-banner" class="parchment-panel interactive hidden">
+          <div class="ev-title" id="event-title"></div>
+          <div id="event-desc"></div>
+        </div>
+
+        <div id="apprentice-widget" class="parchment-panel interactive">
+          <img src="assets/sprites/apprentice_portrait.png" alt="Apprentice Scholar Lukas">
+          <div class="apprentice-info">
+            <div class="apprentice-name">Lukas · Apprentice Scholar</div>
+            <div class="apprentice-status" id="apprentice-status">Typesetting Boost: +65%</div>
+            <div id="apprentice-actions" class="hidden">
+              <button class="btn btn-green" id="btn-grant-break">Grant Book Break (+2% Lit)</button>
+              <button class="btn" id="btn-nudge-work">Back to Press</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Selected Town Workshop & Trade Drawer -->
+      <aside id="town-drawer" class="parchment-panel interactive hidden" aria-label="Town Workshop Panel">
+        <div class="drawer-header">
+          <div>
+            <div class="drawer-title" id="drawer-town-name">Mainz</div>
+            <div class="drawer-subtitle" id="drawer-town-desc">Home of Movable Metal Type</div>
+          </div>
+          <button class="btn btn-icon" id="btn-close-drawer" aria-label="Close panel">✕</button>
+        </div>
+        <div id="drawer-content"></div>
+      </aside>
+    </div>
+
+    <!-- Bottom HUD -->
+    <div id="hud-bottom" class="hidden">
+      <div class="parchment-panel year-ticker interactive">
+        <span>Year <strong id="stat-year">1445</strong></span>
+        <span>Books in Print: <strong id="stat-books">0</strong></span>
+        <span id="stat-price-bonus" style="color:var(--verdigris);font-weight:700;"></span>
+      </div>
+      <div class="map-controls interactive">
+        <button class="btn btn-icon" id="btn-zoom-in" title="Zoom In">＋</button>
+        <button class="btn btn-icon" id="btn-zoom-out" title="Zoom Out">－</button>
+        <button class="btn btn-icon" id="btn-zoom-fit" title="Reset Map View">Fit Map</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay">
+    <div class="parchment-panel title-card">
+      <div class="title-eyebrow">1440s European Information Revolution</div>
+      <h1 class="title-heading">Ink, Type &amp; Trade</h1>
+      <p class="title-desc">
+        Before movable metal type, copying a single book by hand took months.
+        Build print shops across Europe's trade towns, balance paper and ink costs,
+        proofread local dialects, and spark an explosion of literacy and science!
+      </p>
+      <div class="title-pillars">
+        <div class="pillar-box">
+          <strong>⚙️ Movable Type</strong>
+          Scale print runs to cut unit costs and multiply accuracy.
+        </div>
+        <div class="pillar-box">
+          <strong>🚚 Trade Logistics</strong>
+          Navigate ink shortages &amp; paper mill strikes across 6 cities.
+        </div>
+        <div class="pillar-box">
+          <strong>👑 Royal Crests</strong>
+          Unlock Golden Press Marks that boost prices everywhere.
+        </div>
+      </div>
+      <div class="title-cta-row">
+        <button class="btn btn-primary btn-start" id="btn-start-game">Open the Mainz Press</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Historical Concept / Explanation Modal -->
+  <div id="concept-modal" class="modal-backdrop hidden">
+    <div class="parchment-panel modal-card">
+      <span class="modal-badge" id="concept-badge">Historical Concept</span>
+      <h2 class="modal-title" id="concept-title">Movable Metal Type</h2>
+      <div class="modal-body" id="concept-body"></div>
+      <div class="history-callout" id="concept-history"></div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button class="btn btn-primary" id="btn-close-concept">Got It — Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dialect Proofreading Modal -->
+  <div id="proof-modal" class="modal-backdrop hidden">
+    <div class="parchment-panel modal-card">
+      <span class="modal-badge">Quality Control · Proofreading</span>
+      <h2 class="modal-title" id="proof-title">Correct the Local Dialect</h2>
+      <div class="modal-body" id="proof-prompt">
+        Before this print run ships across Europe, spot the clear standard vernacular phrasing so readers in every town can understand it!
+      </div>
+      <div class="proof-sample" id="proof-sample"></div>
+      <div class="proof-options" id="proof-options"></div>
+      <div id="proof-feedback" class="history-callout hidden"></div>
+      <div id="proof-continue-row" class="hidden" style="display:flex;justify-content:flex-end;">
+        <button class="btn btn-primary" id="btn-proof-done">Approve Print Run</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Glossary & Crests Modal -->
+  <div id="glossary-modal" class="modal-backdrop hidden">
+    <div class="parchment-panel modal-card">
+      <span class="modal-badge">Master Printer's Almanac</span>
+      <h2 class="modal-title">Historical Guide &amp; Crests</h2>
+      <div class="glossary-list" id="glossary-list"></div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button class="btn btn-primary" id="btn-close-glossary">Return to Map</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory Chronicle Modal -->
+  <div id="victory-modal" class="modal-backdrop hidden">
+    <div class="parchment-panel modal-card" style="text-align:center;">
+      <span class="modal-badge">Information Revolution Achieved!</span>
+      <h2 class="modal-title">20 Million Books Across Europe</h2>
+      <div class="modal-body" id="victory-body"></div>
+      <div class="history-callout" style="text-align:left;">
+        <strong>Real-World Legacy:</strong> Within 50 years of the 1440s metal-type press, over 20 million books circulated in everyday languages—fueling the Renaissance, Reformation, and Scientific Revolution because scholars could finally compare identical texts and accurate diagrams.
+      </div>
+      <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-gold" id="btn-continue-endless">Continue Printing</button>
+        <button class="btn btn-primary" id="btn-play-again">Start New Chronicle</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

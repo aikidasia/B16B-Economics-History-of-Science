@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Salon of Reason</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment: #f6edd6;
+      --parchment-deep: #e8d8b0;
+      --ink: #2a1d12;
+      --ink-muted: #5c4632;
+      --gold: #c89b3c;
+      --gold-bright: #e5be67;
+      --crimson: #8f2424;
+      --crimson-bright: #b83232;
+      --prussian: #1f3b5c;
+      --walnut: #3b2416;
+      --shadow: rgba(24, 14, 7, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #2b1a10;
+      font-family: 'Spectral', Georgia, 'Times New Roman', serif;
+      color: var(--ink);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Diegetic HTML/CSS overlay */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top))
+               max(12px, env(safe-area-inset-right))
+               max(10px, env(safe-area-inset-bottom))
+               max(12px, env(safe-area-inset-left));
+      z-index: 20;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top HUD */
+    #hud-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+
+    .hud-plate {
+      pointer-events: auto;
+      background: linear-gradient(180deg, rgba(246, 237, 214, 0.96), rgba(232, 216, 176, 0.96));
+      border: 2px solid var(--gold);
+      box-shadow: 0 3px 12px var(--shadow), inset 0 0 0 1px rgba(42, 29, 18, 0.25);
+      border-radius: 8px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+    }
+
+    .hud-venue {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .hud-act-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--crimson);
+      font-weight: 700;
+    }
+
+    .hud-venue-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .hud-divider {
+      width: 1px;
+      height: 26px;
+      background: rgba(92, 70, 50, 0.3);
+    }
+
+    .hud-stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.1;
+      min-width: 54px;
+    }
+
+    .hud-stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+
+    .hud-stat-val {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    /* Suspicion Meter */
+    .suspicion-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 155px;
+    }
+
+    .suspicion-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      gap: 8px;
+    }
+
+    .suspicion-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(42, 29, 18, 0.2);
+      border: 1px solid rgba(42, 29, 18, 0.45);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .suspicion-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3c7a57, #c89b3c 60%, #a82525 100%);
+      transition: width 0.2s ease-out;
+    }
+
+    /* Action Buttons */
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .btn-engraved {
+      pointer-events: auto;
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--parchment);
+      background: linear-gradient(180deg, #7f2222, #5b1515);
+      border: 2px solid var(--gold);
+      border-radius: 8px;
+      padding: 8px 14px;
+      min-height: 44px;
+      min-width: 44px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      box-shadow: 0 3px 10px var(--shadow), inset 0 1px 0 rgba(255, 240, 200, 0.25);
+      transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-engraved:hover {
+      filter: brightness(1.1);
+    }
+
+    .btn-engraved:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn-engraved.secondary {
+      color: var(--ink);
+      background: linear-gradient(180deg, var(--parchment), var(--parchment-deep));
+      border-color: var(--gold);
+    }
+
+    .btn-engraved.port-active {
+      background: linear-gradient(180deg, #c89b3c, #996d1e);
+      color: #1f1208;
+      box-shadow: 0 0 0 3px rgba(229, 190, 103, 0.65), 0 4px 14px var(--shadow);
+    }
+
+    .btn-engraved:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    .port-badge {
+      background: rgba(246, 237, 214, 0.2);
+      border: 1px solid rgba(229, 190, 103, 0.7);
+      border-radius: 99px;
+      padding: 1px 7px;
+      font-size: 13px;
+    }
+
+    /* Tutorial Coach Banner */
+    #tutorial-banner {
+      pointer-events: auto;
+      align-self: center;
+      max-width: min(680px, 94vw);
+      margin-top: 6px;
+      background: linear-gradient(180deg, rgba(31, 59, 92, 0.96), rgba(20, 40, 64, 0.96));
+      border: 2px solid var(--gold-bright);
+      border-radius: 10px;
+      padding: 8px 14px;
+      color: #f8f1df;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .tutorial-step-tag {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold-bright);
+      font-weight: 700;
+      display: block;
+    }
+
+    #tutorial-text {
+      font-size: 14px;
+      line-height: 1.3;
+    }
+
+    .btn-skip-tut {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 13px;
+      font-weight: 700;
+      background: rgba(246, 237, 214, 0.14);
+      color: #f6edd6;
+      border: 1px solid rgba(229, 190, 103, 0.6);
+      border-radius: 6px;
+      padding: 6px 10px;
+      min-height: 36px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Feedback Toast */
+    #feedback-toast {
+      pointer-events: none;
+      position: fixed;
+      bottom: 116px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: min(560px, 90vw);
+      background: rgba(42, 29, 18, 0.95);
+      color: #f9f1de;
+      border: 2px solid var(--gold);
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      text-align: center;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+      z-index: 35;
+      transition: opacity 0.2s ease;
+    }
+
+    #feedback-toast.toast-good {
+      background: rgba(31, 74, 48, 0.96);
+      border-color: var(--gold-bright);
+    }
+
+    #feedback-toast.toast-warn {
+      background: rgba(124, 30, 30, 0.96);
+      border-color: #f0b86c;
+    }
+
+    /* Bottom Accessible Tooltip Inspector */
+    #tooltip-bar {
+      pointer-events: auto;
+      align-self: center;
+      width: min(860px, 96vw);
+      background: linear-gradient(180deg, rgba(248, 240, 220, 0.97), rgba(234, 218, 182, 0.97));
+      border: 2px solid var(--gold);
+      border-radius: 10px;
+      padding: 8px 14px;
+      box-shadow: 0 -2px 18px rgba(20, 10, 4, 0.45), inset 0 0 0 1px rgba(42, 29, 18, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .tooltip-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tooltip-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--crimson);
+    }
+
+    .tooltip-tag {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--prussian);
+    }
+
+    .tooltip-body {
+      font-size: 14px;
+      line-height: 1.32;
+      color: var(--ink);
+    }
+
+    .tooltip-modern {
+      font-size: 13px;
+      line-height: 1.28;
+      color: var(--prussian);
+    }
+
+    /* Fullscreen Modal Backdrop (Title / Educational Dialog / Victory / Game Over / Glossary) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(22, 13, 7, 0.62);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+      z-index: 40;
+    }
+
+    .modal-card {
+      width: min(620px, 94vw);
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #faf3e1, #eadbb6);
+      border: 3px solid var(--gold);
+      border-radius: 14px;
+      padding: 22px 26px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65), inset 0 0 0 2px rgba(92, 70, 50, 0.25);
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .modal-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--crimson);
+      margin-bottom: 4px;
+    }
+
+    .modal-title {
+      font-size: clamp(26px, 4.5vw, 40px);
+      font-weight: 700;
+      line-height: 1.1;
+      margin: 0 0 10px 0;
+      color: var(--ink);
+    }
+
+    .modal-subtitle {
+      font-size: 16px;
+      line-height: 1.42;
+      color: var(--ink-muted);
+      margin: 0 0 16px 0;
+    }
+
+    .modal-callout {
+      text-align: left;
+      background: rgba(255, 252, 244, 0.72);
+      border: 1px solid rgba(154, 118, 56, 0.45);
+      border-left: 4px solid var(--prussian);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin: 12px 0 18px 0;
+      font-size: 15px;
+      line-height: 1.42;
+    }
+
+    .modal-callout strong {
+      color: var(--prussian);
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .btn-primary-lg {
+      font-size: 18px;
+      padding: 12px 28px;
+      min-height: 50px;
+    }
+
+    .glossary-list {
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 12px 0 16px 0;
+    }
+
+    .glossary-item {
+      background: rgba(255, 252, 244, 0.75);
+      border: 1px solid rgba(154, 118, 56, 0.4);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .glossary-item b {
+      color: var(--crimson);
+    }
+
+    /* Mobile responsiveness */
+    @media (max-width: 720px) {
+      #hud-bar {
+        gap: 6px;
+      }
+      .hud-plate {
+        padding: 5px 8px;
+        gap: 6px;
+      }
+      .hud-venue-name {
+        font-size: 14px;
+      }
+      .suspicion-wrap {
+        min-width: 120px;
+      }
+      .btn-engraved {
+        font-size: 14px;
+        padding: 6px 10px;
+      }
+      .modal-card {
+        padding: 18px 16px;
+      }
+      #tooltip-bar {
+        padding: 6px 10px;
+      }
+      .tooltip-title {
+        font-size: 14px;
+      }
+      .tooltip-body, .tooltip-modern {
+        font-size: 13px;
+      }
+      #tutorial-banner {
+        padding: 6px 10px;
+        margin-top: 4px;
+        gap: 8px;
+      }
+      #tutorial-text {
+        font-size: 12.5px;
+        line-height: 1.22;
+      }
+      .btn-skip-tut {
+        padding: 4px 8px;
+        font-size: 12px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      .modal-backdrop {
+        padding: 8px;
+      }
+      .modal-card {
+        padding: 12px 18px;
+        max-height: 94dvh;
+      }
+      .modal-title {
+        font-size: 22px !important;
+        margin-bottom: 6px;
+      }
+      .modal-subtitle {
+        font-size: 13.5px;
+        line-height: 1.3;
+        margin-bottom: 8px;
+      }
+      .modal-callout {
+        padding: 8px 10px;
+        margin: 8px 0 10px 0;
+        font-size: 13px;
+        line-height: 1.3;
+      }
+      .btn-primary-lg {
+        font-size: 15px;
+        padding: 8px 20px;
+        min-height: 44px;
+      }
+      #tutorial-banner {
+        padding: 5px 10px;
+        margin-top: 3px;
+      }
+      #tutorial-text {
+        font-size: 12.5px;
+      }
+      #tooltip-bar {
+        padding: 5px 10px;
+      }
+      .tooltip-title {
+        font-size: 13.5px;
+      }
+      .tooltip-body, .tooltip-modern {
+        font-size: 12px;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Top HUD -->
+    <div id="hud-bar" class="hidden">
+      <div class="hud-plate">
+        <div class="hud-venue">
+          <span class="hud-act-label" id="hud-act-label">Act I · 1751</span>
+          <span class="hud-venue-name" id="hud-venue-name">Parisian Salon</span>
+        </div>
+        <div class="hud-divider"></div>
+        <div class="hud-stat">
+          <span class="hud-stat-label">Sealed</span>
+          <span class="hud-stat-val" id="hud-pairs">0 / 4</span>
+        </div>
+        <div class="hud-divider"></div>
+        <div class="hud-stat">
+          <span class="hud-stat-label">Score</span>
+          <span class="hud-stat-val" id="hud-score">0</span>
+        </div>
+      </div>
+
+      <div class="hud-plate">
+        <div class="suspicion-wrap">
+          <div class="suspicion-header">
+            <span>Censor Suspicion</span>
+            <span id="hud-suspicion-pct">0%</span>
+          </div>
+          <div class="suspicion-track">
+            <div class="suspicion-fill" id="hud-suspicion-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-port" class="btn-engraved" type="button" title="Serve a Glass of Port to distract nearby Royal Censors (P)">
+          <span>Serve Port</span>
+          <span class="port-badge" id="hud-port-count">×2</span>
+        </button>
+        <button id="btn-glossary" class="btn-engraved secondary" type="button" title="Enlightenment Glossary &amp; Rules">?</button>
+        <button id="btn-mute" class="btn-engraved secondary" type="button" title="Toggle Sound">♪</button>
+      </div>
+    </div>
+
+    <!-- Interactive Tutorial Banner -->
+    <div id="tutorial-banner" class="hidden">
+      <div>
+        <span class="tutorial-step-tag" id="tutorial-step-tag">Salon Guide · Step 1 of 4</span>
+        <span id="tutorial-text">Tap or hover any card to read its plain-language definition below.</span>
+      </div>
+      <button id="btn-skip-tut" class="btn-skip-tut" type="button">Skip Guide</button>
+    </div>
+
+    <!-- Spacer pushes tooltip to bottom -->
+    <div style="flex:1"></div>
+
+    <!-- Accessible K-12 Tooltip Bar -->
+    <div id="tooltip-bar" class="hidden">
+      <div class="tooltip-top">
+        <span class="tooltip-title" id="tooltip-title">Select a Philosopher or Civic Reform Card</span>
+        <span class="tooltip-tag" id="tooltip-tag">Enlightenment Guide</span>
+      </div>
+      <div class="tooltip-body" id="tooltip-body">
+        Drag a Philosopher card onto its matching Civic Reform card (or tap one, then tap the other) to seal it with wax before Royal Censors interfere.
+      </div>
+      <div class="tooltip-modern" id="tooltip-modern"></div>
+    </div>
+  </div>
+
+  <!-- Transient Feedback Toast -->
+  <div id="feedback-toast" class="hidden"></div>
+
+  <!-- Title Modal -->
+  <div id="modal-title" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-kicker">18th-Century European History · Diplomacy Treaty Table</div>
+      <h1 class="modal-title">Salon of Reason</h1>
+      <p class="modal-subtitle">
+        Host a sunlit Parisian salon and London coffeehouse! Link Enlightenment thinkers to the real-world civic reforms their ideas inspired—before Royal Censors shut down the debate.
+      </p>
+      <div class="modal-callout">
+        <strong>How to Play:</strong> Drag each <em>Philosopher</em> card onto its matching <em>Civic Reform</em> card (or tap to select and tap to pair). Watch for patrolling <em>Royal Censors</em>—click <strong>Serve Port</strong> to lure them away from the table!
+      </div>
+      <div id="title-best-score" class="modal-kicker" style="margin-bottom: 12px;"></div>
+      <div class="modal-actions">
+        <button id="btn-start-game" class="btn-engraved btn-primary-lg" type="button">Enter the Salon</button>
+        <button id="btn-title-glossary" class="btn-engraved secondary" type="button">Thinker Glossary</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-Game Educational Explanation / Act Transition Modal -->
+  <div id="modal-explain" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-kicker" id="explain-kicker">Enlightenment Insight</div>
+      <h2 class="modal-title" id="explain-title" style="font-size: 28px;"></h2>
+      <p class="modal-subtitle" id="explain-body" style="color: var(--ink);"></p>
+      <div class="modal-callout" id="explain-callout"></div>
+      <div class="modal-actions">
+        <button id="btn-explain-continue" class="btn-engraved btn-primary-lg" type="button">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Glossary Modal -->
+  <div id="modal-glossary" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-kicker">Encyclopédie Reference</div>
+      <h2 class="modal-title" style="font-size: 26px;">Enlightenment Thinkers &amp; Key Terms</h2>
+      <div class="glossary-list" id="glossary-list"></div>
+      <div class="modal-actions">
+        <button id="btn-glossary-close" class="btn-engraved" type="button">Return to Salon</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- End Screen (Victory / Game Over) -->
+  <div id="modal-end" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-kicker" id="end-kicker">Debate Concluded</div>
+      <h2 class="modal-title" id="end-title">Age of Reason Achieved!</h2>
+      <p class="modal-subtitle" id="end-summary"></p>
+      <div class="modal-callout" id="end-takeaway"></div>
+      <div class="modal-actions">
+        <button id="btn-restart" class="btn-engraved btn-primary-lg" type="button">Host New Salon</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

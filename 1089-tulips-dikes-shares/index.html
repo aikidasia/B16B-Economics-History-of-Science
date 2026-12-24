@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Tulips, Dikes &amp; Shares — 17th-Century Amsterdam Market Dashboard</title>
+  <link rel="stylesheet" href="src/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-root">
+    <!-- Top Ledger Bar -->
+    <header id="top-ledger" class="ledger-bar" aria-label="Treasury and Era Ledger">
+      <div class="ledger-brand">
+        <span class="brand-crest" aria-hidden="true">⚓</span>
+        <div class="brand-text">
+          <div class="brand-title">Tulips, Dikes &amp; Shares</div>
+          <div id="era-subtitle" class="brand-era">Spring 1602 • VOC Charter</div>
+        </div>
+      </div>
+
+      <div class="ledger-stats">
+        <div class="stat-pill" title="Available cash in Dutch Florins">
+          <span class="stat-label">Treasury</span>
+          <span id="stat-treasury" class="stat-value mono">ƒ 600</span>
+        </div>
+        <div class="stat-pill" title="Total wealth: Cash + Polders + Ship Shares + Tulips">
+          <span class="stat-label">Net Worth</span>
+          <span id="stat-networth" class="stat-value mono">ƒ 760</span>
+        </div>
+        <div class="stat-pill" title="Drained fertile farmland generating steady seasonal income">
+          <span class="stat-label">Polders</span>
+          <span id="stat-polders" class="stat-value mono">20 ac</span>
+        </div>
+        <div class="stat-pill stat-pill-risk" title="How well your wealth is spread across polders, ships, and cash">
+          <span class="stat-label">Risk Balance</span>
+          <span id="stat-risk" class="stat-value badge-balanced">Balanced</span>
+        </div>
+      </div>
+
+      <div class="ledger-actions">
+        <button id="btn-advance" class="btn-primary btn-season" type="button">
+          Next Season ▸
+        </button>
+        <button id="btn-mute" class="btn-icon" type="button" aria-label="Toggle audio" title="Toggle Audio (M)">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Split Workspace: Interactive Harbor/Polder Map + Finance Dashboard -->
+    <main id="workspace-grid">
+      <section id="map-section" aria-label="Amsterdam Harbor and Polder Map">
+        <div id="phaser-host"></div>
+        <div id="map-legend" class="map-legend" aria-hidden="true">
+          <span class="legend-chip"><span class="dot dot-polder"></span> Tap Flooded Tile: Build Windmill (ƒ160)</span>
+          <span class="legend-chip"><span class="dot dot-ship"></span> Harbor: Active Voyages</span>
+        </div>
+        <div id="season-toast" class="season-toast hidden" role="status" aria-live="polite"></div>
+
+        <!-- Veteran Trader Guided Tutorial Card (non-blocking dock over sea corner) -->
+        <div id="tutorial-dock" class="tutorial-dock hidden" role="dialog" aria-label="Master Hendrik's Guide">
+          <div class="tutorial-inner">
+            <img src="assets/sprites/trader_portrait.png" alt="Master Hendrik" class="trader-avatar">
+            <div class="tutorial-body">
+              <div class="tutorial-header">
+                <span id="tutorial-step-badge" class="step-badge">Guide 1 / 4</span>
+                <strong id="tutorial-title">Welcome to Amsterdam, 1602!</strong>
+                <button id="btn-skip-tutorial" class="btn-link" type="button">Skip Guide</button>
+              </div>
+              <p id="tutorial-text" class="tutorial-text"></p>
+              <div id="tutorial-action-hint" class="tutorial-hint"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside id="dashboard-panel" aria-label="Market and Finance Dashboard">
+        <nav class="dash-tabs" role="tablist">
+          <button id="tab-exchange" class="dash-tab active" role="tab" aria-selected="true" data-tab="exchange" type="button">
+            ⛵ Exchange
+          </button>
+          <button id="tab-tulips" class="dash-tab" role="tab" aria-selected="false" data-tab="tulips" type="button">
+            🌷 Tulips <span id="tulip-alert-dot" class="alert-dot hidden">!</span>
+          </button>
+          <button id="tab-concepts" class="dash-tab" role="tab" aria-selected="false" data-tab="concepts" type="button">
+            📖 Ledger
+          </button>
+        </nav>
+
+        <div id="panel-exchange" class="tab-content active" role="tabpanel"></div>
+        <div id="panel-tulips" class="tab-content" role="tabpanel"></div>
+        <div id="panel-concepts" class="tab-content" role="tabpanel"></div>
+      </aside>
+    </main>
+
+    <!-- Modal Layer: Storm Decision / Concept Pop-up / End-of-Era Summary -->
+    <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div id="modal-card" class="modal-card"></div>
+    </div>
+
+    <!-- Title Screen Overlay (over live animated harbor) -->
+    <div id="title-overlay" class="title-overlay">
+      <div class="title-card">
+        <div class="delft-ribbon">AMSTERDAM • 1602 – 1637</div>
+        <h1 class="title-heading">Tulips, Dikes &amp; Shares</h1>
+        <p class="title-tagline">
+          Engineer windmill polders, pool maritime risk with joint-stock shares, and spot the 1637 Tulip Mania bubble before it pops!
+        </p>
+        <div class="title-pillars">
+          <div class="pillar">
+            <img src="assets/sprites/windmill.png" alt="" class="pillar-icon">
+            <span>Drain Polders</span>
+          </div>
+          <div class="pillar">
+            <img src="assets/sprites/merchant_ship.png" alt="" class="pillar-icon">
+            <span>Share Voyages</span>
+          </div>
+          <div class="pillar">
+            <img src="assets/sprites/tulip_bulb.png" alt="" class="pillar-icon">
+            <span>Beat the Bubble</span>
+          </div>
+        </div>
+        <button id="btn-start-game" class="btn-primary btn-start" type="button" disabled>
+          Loading Harbor…
+        </button>
+        <div class="title-footnote">Educational Market Simulation • Plain-Language Finance Guide</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

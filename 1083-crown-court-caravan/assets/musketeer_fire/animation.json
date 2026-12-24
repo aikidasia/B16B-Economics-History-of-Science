@@ -1,0 +1,82 @@
+{
+  "anims": [
+    {
+      "key": "musketeer_fire",
+      "type": "frame",
+      "frameRate": 23,
+      "repeat": 0,
+      "frames": [
+        {
+          "key": "musketeer_fire__f000",
+          "frame": "__BASE"
+        },
+        {
+          "key": "musketeer_fire__f001",
+          "frame": "__BASE"
+        },
+        {
+          "key": "musketeer_fire__f002",
+          "frame": "__BASE"
+        },
+        {
+          "key": "musketeer_fire__f003",
+          "frame": "__BASE"
+        },
+        {
+          "key": "musketeer_fire__f004",
+          "frame": "__BASE"
+        },
+        {
+          "key": "musketeer_fire__f005",
+          "frame": "__BASE"
+        },
+        {
+          "key": "musketeer_fire__f006",
+          "frame": "__BASE"
+        },
+        {
+          "key": "musketeer_fire__f007",
+          "frame": "__BASE"
+        },
+        {
+          "key": "musketeer_fire__f008",
+          "frame": "__BASE"
+        },
+        {
+          "key": "musketeer_fire__f009",
+          "frame": "__BASE"
+        },
+        {
+          "key": "musketeer_fire__f010",
+          "frame": "__BASE"
+        },
+        {
+          "key": "musketeer_fire__f011",
+          "frame": "__BASE"
+        },
+        {
+          "key": "musketeer_fire__f012",
+          "frame": "__BASE"
+        },
+        {
+          "key": "musketeer_fire__f013",
+          "frame": "__BASE"
+        }
+      ]
+    }
+  ],
+  "textureSize": [
+    64,
+    128
+  ],
+  "contentBox": [
+    2,
+    59,
+    62,
+    126
+  ],
+  "origin": [
+    0.5,
+    0.9844
+  ]
+}

@@ -1,0 +1,872 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Crown, Court &amp; Caravan</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --lapis: #14284b;
+      --lapis-deep: #0c1a33;
+      --lapis-mid: #1d3b6e;
+      --saffron: #d9a441;
+      --saffron-bright: #f2c96b;
+      --emerald: #1f6f54;
+      --emerald-bright: #2e9973;
+      --ruby: #9e2a38;
+      --ruby-bright: #d14556;
+      --parchment: #f6ebd4;
+      --parchment-dark: #e6d4ad;
+      --ink: #221a12;
+      --ink-muted: #5a4a36;
+      --border-gold: rgba(217, 164, 65, 0.72);
+      --shadow-deep: 0 10px 30px rgba(8, 16, 32, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--lapis-deep);
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--parchment);
+      user-select: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay Root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* Ornamental jewel-toned panel */
+    .jewel-panel {
+      background: linear-gradient(165deg, rgba(20, 40, 75, 0.95) 0%, rgba(12, 26, 51, 0.96) 100%);
+      border: 2px solid var(--border-gold);
+      border-radius: 10px;
+      box-shadow: var(--shadow-deep), inset 0 0 0 1px rgba(246, 235, 212, 0.12);
+      color: var(--parchment);
+    }
+
+    .parchment-card {
+      background: linear-gradient(170deg, #faf2df 0%, #ebd9b4 100%);
+      border: 2px solid var(--saffron);
+      border-radius: 10px;
+      box-shadow: var(--shadow-deep), inset 0 0 0 2px rgba(20, 40, 75, 0.14);
+      color: var(--ink);
+    }
+
+    #ui-root.title-hidden {
+      display: none;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(12, 26, 51, 0.22) 0%, rgba(8, 16, 32, 0.56) 100%);
+      pointer-events: auto;
+      transition: opacity 0.3s ease;
+    }
+
+    #title-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+      display: none;
+    }
+
+    .title-frame {
+      max-width: 560px;
+      width: 100%;
+      padding: 28px 30px 24px;
+      text-align: center;
+      position: relative;
+      border: 2px solid var(--saffron-bright);
+      background: linear-gradient(165deg, rgba(20, 40, 75, 0.95), rgba(12, 24, 48, 0.97));
+      border-radius: 14px;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65), inset 0 0 0 4px rgba(217, 164, 65, 0.18);
+    }
+
+    .title-arch-accent {
+      font-size: 13px;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--saffron-bright);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .title-main {
+      font-size: clamp(30px, 5vw, 46px);
+      line-height: 1.1;
+      margin: 0 0 10px;
+      color: var(--parchment);
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+    }
+
+    .title-sub {
+      font-size: 15px;
+      line-height: 1.45;
+      color: #e4d8bd;
+      margin: 0 auto 20px;
+      max-width: 460px;
+    }
+
+    .title-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .pillar-chip {
+      background: rgba(246, 235, 212, 0.08);
+      border: 1px solid rgba(217, 164, 65, 0.45);
+      border-radius: 8px;
+      padding: 8px 6px;
+      font-size: 13px;
+      line-height: 1.25;
+      color: var(--parchment);
+    }
+
+    .pillar-chip strong {
+      display: block;
+      color: var(--saffron-bright);
+      font-size: 14px;
+      margin-bottom: 2px;
+    }
+
+    .title-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 10px 18px;
+      min-height: 44px;
+      border-radius: 8px;
+      border: 1.5px solid var(--saffron);
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.12s ease, background 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: normal;
+      text-align: center;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #e7b854 0%, #c18725 100%);
+      color: #1c1308;
+      border-color: #fbe19c;
+      box-shadow: 0 4px 14px rgba(217, 164, 65, 0.35);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(180deg, #2b8e6b 0%, #195c44 100%);
+      color: var(--parchment);
+      border-color: #6ad3ae;
+    }
+
+    .btn-ruby {
+      background: linear-gradient(180deg, #b83343 0%, #7d1e29 100%);
+      color: var(--parchment);
+      border-color: #ef8a96;
+    }
+
+    .btn-ghost {
+      background: rgba(20, 40, 75, 0.85);
+      color: var(--parchment);
+      border-color: rgba(217, 164, 65, 0.65);
+    }
+
+    .btn-sm {
+      font-size: 13.5px;
+      padding: 6px 12px;
+      min-height: 36px;
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      filter: grayscale(0.35);
+    }
+
+    /* Top HUD Bar */
+    #top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: linear-gradient(180deg, rgba(20, 40, 75, 0.94), rgba(12, 26, 51, 0.95));
+      border: 1.5px solid var(--border-gold);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      cursor: help;
+      min-height: 40px;
+    }
+
+    .stat-icon {
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .stat-meta {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #d8c69e;
+    }
+
+    .stat-value {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--parchment);
+    }
+
+    .stat-value.good { color: #7ee3b8; }
+    .stat-value.warn { color: #f6c967; }
+    .stat-value.danger { color: #ff8c98; }
+
+    .hud-btn {
+      min-height: 40px;
+      min-width: 40px;
+      padding: 6px 11px;
+      font-size: 13.5px;
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      background: rgba(20, 40, 75, 0.94);
+      color: var(--parchment);
+      border: 1.5px solid var(--border-gold);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .hud-btn:hover {
+      background: var(--lapis-mid);
+    }
+
+    .hud-btn.active {
+      background: var(--saffron);
+      color: var(--ink);
+    }
+
+    /* Middle Event / Tutorial Coach Strip */
+    #coach-strip {
+      align-self: center;
+      max-width: 680px;
+      width: 100%;
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .tutorial-banner {
+      width: 100%;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(170deg, #fbf3df 0%, #ecd9b0 100%);
+      border: 2px solid var(--saffron);
+      border-radius: 10px;
+      color: var(--ink);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .tutorial-banner.hidden { display: none; }
+
+    .tutorial-text {
+      font-size: 14px;
+      line-height: 1.35;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .tutorial-step-tag {
+      display: inline-block;
+      flex-shrink: 0;
+      background: var(--lapis);
+      color: var(--saffron-bright);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin-top: 2px;
+    }
+
+    .event-toast {
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(20, 40, 75, 0.94);
+      border: 1.5px solid var(--saffron);
+      font-size: 13.5px;
+      color: var(--parchment);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      display: none;
+    }
+
+    .event-toast.visible {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Bottom Dock: Quick Actions + Inspector Drawer */
+    #bottom-dock {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+
+    #quick-legend {
+      padding: 8px 12px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .legend-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+      border: 1px solid rgba(255,255,255,0.6);
+    }
+
+    #inspector-panel {
+      width: min(440px, 100%);
+      max-height: 66dvh;
+      overflow-y: auto;
+      padding: 12px 14px;
+      margin-left: auto;
+    }
+
+    #inspector-panel.hidden {
+      display: none;
+    }
+
+    .inspector-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid rgba(217, 164, 65, 0.35);
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+
+    .inspector-title {
+      margin: 0;
+      font-size: 20px;
+      color: var(--saffron-bright);
+    }
+
+    .inspector-sub {
+      font-size: 13px;
+      color: #d8c8a4;
+      margin-top: 2px;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: 1px solid rgba(217, 164, 65, 0.5);
+      color: var(--parchment);
+      border-radius: 6px;
+      min-width: 34px;
+      min-height: 34px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .meter-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .mini-meter {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(217, 164, 65, 0.3);
+      border-radius: 7px;
+      padding: 6px 8px;
+    }
+
+    .mini-meter-label {
+      font-size: 11.5px;
+      color: #d8c8a4;
+    }
+
+    .mini-meter-val {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .control-section {
+      margin-bottom: 10px;
+      padding: 9px 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(217, 164, 65, 0.28);
+      border-radius: 8px;
+    }
+
+    .control-section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--saffron-bright);
+    }
+
+    .control-desc {
+      font-size: 12.5px;
+      color: #e2d5b8;
+      margin-bottom: 8px;
+      line-height: 1.35;
+    }
+
+    .policy-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .policy-btn {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 7px 6px;
+      min-height: 40px;
+      border-radius: 6px;
+      border: 1.5px solid rgba(217, 164, 65, 0.45);
+      background: rgba(12, 26, 51, 0.75);
+      color: var(--parchment);
+      cursor: pointer;
+    }
+
+    .policy-btn.selected {
+      background: var(--saffron);
+      color: var(--ink);
+      border-color: #fff0c2;
+    }
+
+    .policy-btn.danger.selected {
+      background: var(--ruby-bright);
+      color: #fff;
+      border-color: #ffb3bc;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .action-row .btn {
+      flex: 1;
+      min-width: 140px;
+    }
+
+    /* Educational Concept Modal & Wonders Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(8, 16, 32, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      max-width: 560px;
+      width: 100%;
+      max-height: 86dvh;
+      overflow-y: auto;
+      padding: 22px 24px;
+    }
+
+    .modal-tag {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--parchment);
+      background: var(--lapis);
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .modal-title {
+      margin: 0 0 8px;
+      font-size: 25px;
+      color: var(--lapis);
+      line-height: 1.15;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--ink);
+      margin: 0 0 12px;
+    }
+
+    .modal-callout {
+      background: rgba(20, 40, 75, 0.08);
+      border-left: 4px solid var(--emerald);
+      padding: 9px 12px;
+      border-radius: 0 6px 6px 0;
+      font-size: 14px;
+      line-height: 1.45;
+      margin-bottom: 14px;
+      color: var(--ink);
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Wonders & Glossary List Cards */
+    .wonder-item {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      padding: 10px;
+      border-radius: 8px;
+      background: rgba(20, 40, 75, 0.07);
+      border: 1px solid rgba(20, 40, 75, 0.18);
+      margin-bottom: 10px;
+    }
+
+    .wonder-item img {
+      width: 68px;
+      height: 68px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .wonder-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .wonder-info h4 {
+      margin: 0 0 3px;
+      font-size: 16px;
+      color: var(--lapis);
+    }
+
+    .wonder-info p {
+      margin: 0 0 6px;
+      font-size: 13.5px;
+      line-height: 1.35;
+      color: var(--ink-muted);
+    }
+
+    /* Plain-language Tooltip */
+    #tooltip-box {
+      position: fixed;
+      z-index: 80;
+      max-width: 280px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      background: rgba(12, 24, 48, 0.97);
+      border: 1.5px solid var(--saffron);
+      color: var(--parchment);
+      font-size: 13px;
+      line-height: 1.35;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+      display: none;
+    }
+
+    #tooltip-box strong {
+      display: block;
+      color: var(--saffron-bright);
+      margin-bottom: 2px;
+      font-size: 13.5px;
+    }
+
+    /* Responsive adjustments for mobile portrait & editor pane */
+    @media (max-width: 760px) {
+      #ui-root {
+        padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)) 8px;
+      }
+      .stat-pill {
+        padding: 4px 8px;
+        min-height: 36px;
+      }
+      .stat-label {
+        font-size: 10px;
+      }
+      .stat-value {
+        font-size: 14px;
+      }
+      .title-pillars {
+        grid-template-columns: 1fr;
+      }
+      #quick-legend {
+        display: none;
+      }
+      #inspector-panel {
+        width: 100%;
+        max-height: 46dvh;
+      }
+      .tutorial-banner {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-frame">
+      <div class="title-arch-accent">Balkans to Bengal • Imperial Administration Sim</div>
+      <h1 class="title-main">Crown, Court &amp; Caravan</h1>
+      <p class="title-sub">
+        Govern a sprawling early-modern gunpowder empire inspired by Ottoman, Safavid, and Mughal statecraft.
+        Balance fair land-tax surveys, lively trade guilds, inclusive civic courts, and guarded silk caravans.
+      </p>
+      <div class="title-pillars">
+        <div class="pillar-chip"><strong>Zabt Surveys</strong>Fair land taxes without sparking revolts</div>
+        <div class="pillar-chip"><strong>Sulh-i Kul</strong>Inclusive courts uniting diverse peoples</div>
+        <div class="pillar-chip"><strong>Caravan Escorts</strong>Guard mountain detours with musketeers</div>
+      </div>
+      <div class="title-actions">
+        <button id="btn-start-new" class="btn btn-primary">Begin Imperial Reign</button>
+        <button id="btn-continue-save" class="btn btn-ghost" style="display:none;">Continue Saved Reign</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Gameplay HUD & Drawers -->
+  <div id="ui-root" class="title-hidden">
+    <div id="top-cluster" style="display:flex; flex-direction:column; gap:6px; width:100%;">
+    <div id="top-hud">
+      <div class="hud-group interactive">
+        <div class="stat-pill" data-tip-title="Imperial Treasury (Gold)" data-tip-body="Gold dinars collected from land taxes and caravan trade. Spend gold to fund guilds, civic courts, musketeer patrols, and grand architectural wonders.">
+          <span class="stat-icon">🪙</span>
+          <div class="stat-meta">
+            <span class="stat-label">Treasury</span>
+            <span id="hud-gold" class="stat-value">420g</span>
+          </div>
+        </div>
+        <div class="stat-pill" data-tip-title="Imperial Stability" data-tip-body="How secure and united your empire is (0-100). Fair taxes, inclusive courts, and wonders raise stability. If stability falls to 0, the empire collapses!">
+          <span class="stat-icon">🏛</span>
+          <div class="stat-meta">
+            <span class="stat-label">Stability</span>
+            <span id="hud-stability" class="stat-value good">74%</span>
+          </div>
+        </div>
+        <div class="stat-pill" data-tip-title="Trade Vitality" data-tip-body="The strength of your artisan guilds and silk road caravans. Higher vitality increases caravan profits across every province.">
+          <span class="stat-icon">🐫</span>
+          <div class="stat-meta">
+            <span class="stat-label">Trade</span>
+            <span id="hud-trade" class="stat-value">65%</span>
+          </div>
+        </div>
+        <div class="stat-pill" data-tip-title="Public Trust" data-tip-body="How fairly diverse communities feel treated by your courts and tax collectors. High trust prevents tax revolts.">
+          <span class="stat-icon">⚖</span>
+          <div class="stat-meta">
+            <span class="stat-label">Trust</span>
+            <span id="hud-trust" class="stat-value good">70%</span>
+          </div>
+        </div>
+        <div class="stat-pill" data-tip-title="Imperial Calendar" data-tip-body="Taxes and court stipends settle every season. Aim to build all 3 Architectural Wonders with 80%+ Stability to usher in a Golden Age.">
+          <span class="stat-icon">☀</span>
+          <div class="stat-meta">
+            <span class="stat-label" id="hud-season">Spring</span>
+            <span id="hud-year" class="stat-value">1560</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group interactive">
+        <button id="btn-wonders" class="hud-btn" data-tip-title="Architectural Wonders" data-tip-body="Commission grand mosques, royal caravanserais, and marble paradise gardens for lasting empire-wide bonuses.">Wonders (0/3)</button>
+        <button id="btn-codex" class="hud-btn" data-tip-title="Imperial Codex (Glossary)" data-tip-body="Review plain-language explanations of Zabt tax surveys, Tax-Farming, Sulh-i Kul pluralism, and Caravan Escorts anytime.">Codex</button>
+        <button id="btn-pause" class="hud-btn" data-tip-title="Pause / Resume" data-tip-body="Pause time while planning taxes, courts, or caravan routes.">Pause</button>
+        <button id="btn-mute" class="hud-btn" data-tip-title="Audio Toggle" data-tip-body="Mute or unmute background court music and sound effects.">Sound: On</button>
+      </div>
+    </div>
+
+    <div id="coach-strip">
+      <div id="tutorial-banner" class="tutorial-banner interactive hidden">
+        <div class="tutorial-text">
+          <span id="tut-step-badge" class="tutorial-step-tag">Step 1/5</span>
+          <span id="tut-step-body">Welcome, Vizier! Click any city on the map to inspect its Zabt taxes, guilds, and civic courts.</span>
+        </div>
+        <div style="display:flex; gap:6px; flex-shrink:0;">
+          <button id="btn-tut-next" class="btn btn-primary btn-sm">Next</button>
+          <button id="btn-tut-skip" class="btn btn-ghost btn-sm">Skip</button>
+        </div>
+      </div>
+      <div id="event-toast" class="event-toast interactive"></div>
+    </div>
+    </div>
+
+    <div id="bottom-dock">
+      <div id="quick-legend" class="jewel-panel interactive" data-tip-title="Map Guide" data-tip-body="Click any city to govern its province. Click a dashed trade route or glowing pass marker to reroute caravans or assign Imperial Musketeer escorts.">
+        <span class="legend-dot"><span class="dot-swatch" style="background:#f2c96b"></span>Lowland Road</span>
+        <span class="legend-dot"><span class="dot-swatch" style="background:#e36b4f"></span>Mountain Pass (+60% Profit, Bandit Risk)</span>
+        <span class="legend-dot"><span class="dot-swatch" style="background:#2e9973"></span>Musketeer Escort</span>
+      </div>
+      <div id="inspector-panel" class="jewel-panel interactive hidden"></div>
+    </div>
+  </div>
+
+  <!-- Educational Concept / Event Modal -->
+  <div id="concept-modal" class="modal-backdrop hidden">
+    <div class="parchment-card modal-card">
+      <span id="modal-tag" class="modal-tag">Imperial Statecraft Guide</span>
+      <h2 id="modal-title" class="modal-title">Concept Title</h2>
+      <p id="modal-body" class="modal-body"></p>
+      <div id="modal-callout" class="modal-callout"></div>
+      <div id="modal-footer" class="modal-footer">
+        <button id="btn-modal-close" class="btn btn-primary">Understood</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wonders / Codex Modal -->
+  <div id="library-modal" class="modal-backdrop hidden">
+    <div class="parchment-card modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h2 id="lib-modal-title" class="modal-title" style="margin:0;">Architectural Wonders</h2>
+        <button id="btn-lib-close" class="btn btn-ghost btn-sm" style="color:var(--ink); border-color:var(--lapis);">Close</button>
+      </div>
+      <div id="lib-modal-content"></div>
+    </div>
+  </div>
+
+  <!-- Plain-Language Tooltip -->
+  <div id="tooltip-box"></div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

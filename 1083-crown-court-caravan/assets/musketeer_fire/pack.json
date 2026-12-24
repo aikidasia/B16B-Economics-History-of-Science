@@ -1,0 +1,81 @@
+{
+  "musketeer_fire": {
+    "files": [
+      {
+        "type": "image",
+        "key": "musketeer_fire__f000",
+        "url": "assets/musketeer_fire/frame_000.png"
+      },
+      {
+        "type": "image",
+        "key": "musketeer_fire__f001",
+        "url": "assets/musketeer_fire/frame_001.png"
+      },
+      {
+        "type": "image",
+        "key": "musketeer_fire__f002",
+        "url": "assets/musketeer_fire/frame_002.png"
+      },
+      {
+        "type": "image",
+        "key": "musketeer_fire__f003",
+        "url": "assets/musketeer_fire/frame_003.png"
+      },
+      {
+        "type": "image",
+        "key": "musketeer_fire__f004",
+        "url": "assets/musketeer_fire/frame_004.png"
+      },
+      {
+        "type": "image",
+        "key": "musketeer_fire__f005",
+        "url": "assets/musketeer_fire/frame_005.png"
+      },
+      {
+        "type": "image",
+        "key": "musketeer_fire__f006",
+        "url": "assets/musketeer_fire/frame_006.png"
+      },
+      {
+        "type": "image",
+        "key": "musketeer_fire__f007",
+        "url": "assets/musketeer_fire/frame_007.png"
+      },
+      {
+        "type": "image",
+        "key": "musketeer_fire__f008",
+        "url": "assets/musketeer_fire/frame_008.png"
+      },
+      {
+        "type": "image",
+        "key": "musketeer_fire__f009",
+        "url": "assets/musketeer_fire/frame_009.png"
+      },
+      {
+        "type": "image",
+        "key": "musketeer_fire__f010",
+        "url": "assets/musketeer_fire/frame_010.png"
+      },
+      {
+        "type": "image",
+        "key": "musketeer_fire__f011",
+        "url": "assets/musketeer_fire/frame_011.png"
+      },
+      {
+        "type": "image",
+        "key": "musketeer_fire__f012",
+        "url": "assets/musketeer_fire/frame_012.png"
+      },
+      {
+        "type": "image",
+        "key": "musketeer_fire__f013",
+        "url": "assets/musketeer_fire/frame_013.png"
+      },
+      {
+        "type": "animation",
+        "key": "musketeer_fire__anims",
+        "url": "assets/musketeer_fire/animation.json"
+      }
+    ]
+  }
+}

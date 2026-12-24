@@ -1,0 +1,977 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Columbian Exchange Atlas</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment: #f6efe0;
+      --parchment-deep: #e8dcc2;
+      --ink: #2b2118;
+      --ink-soft: #5c4936;
+      --brass: #8c6a38;
+      --brass-light: #d7be8e;
+      --ocean: #174859;
+      --ocean-deep: #0f3240;
+      --gold: #e6a817;
+      --leaf: #3f7d4e;
+      --warn: #a6463e;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--parchment);
+      color: var(--ink);
+      font-family: 'Spectral', Georgia, serif;
+      user-select: none;
+    }
+
+    #atlas-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* === TITLE OVERLAY === */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(17, 34, 42, 0.44);
+      backdrop-filter: blur(3px);
+    }
+
+    .title-card {
+      width: min(560px, 100%);
+      background: linear-gradient(180deg, #faf4e6 0%, #efe3c8 100%);
+      border: 2px solid var(--brass);
+      border-radius: 16px;
+      padding: 28px 30px;
+      text-align: center;
+      box-shadow: 0 22px 48px rgba(15, 25, 30, 0.42);
+    }
+
+    .title-kicker {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ocean);
+      margin-bottom: 6px;
+    }
+
+    .title-card h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 5vw, 42px);
+      line-height: 1.1;
+      color: var(--ink);
+    }
+
+    .title-desc {
+      margin: 0 auto 20px;
+      font-size: clamp(14px, 2.2vw, 16px);
+      line-height: 1.5;
+      color: var(--ink-soft);
+      max-width: 46ch;
+    }
+
+    .title-highlights {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .title-tag {
+      background: rgba(23, 72, 89, 0.1);
+      border: 1px solid rgba(23, 72, 89, 0.25);
+      color: var(--ocean-deep);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .primary-btn {
+      appearance: none;
+      border: 2px solid #5d4017;
+      background: linear-gradient(180deg, #c98f29 0%, #9f6a14 100%);
+      color: #fffaf0;
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 700;
+      padding: 12px 28px;
+      min-height: 46px;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(93, 64, 23, 0.35);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    .primary-btn:active {
+      transform: translateY(1px);
+    }
+
+    /* === HUD LAYER === */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    .hud-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .hud-panel {
+      pointer-events: auto;
+      background: rgba(250, 244, 230, 0.94);
+      border: 1.5px solid var(--brass);
+      border-radius: 12px;
+      box-shadow: 0 4px 14px rgba(25, 20, 12, 0.16);
+      padding: 7px 12px;
+    }
+
+    .stats-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stat-block {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-soft);
+    }
+
+    .stat-value {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .mission-panel {
+      flex: 1 1 280px;
+      max-width: 480px;
+    }
+
+    #mission-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ocean-deep);
+      margin-bottom: 3px;
+    }
+
+    #mission-checks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .mission-req {
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      background: rgba(140, 106, 56, 0.12);
+      border-radius: 6px;
+      padding: 2px 8px;
+    }
+
+    .mission-req.done {
+      color: var(--leaf);
+      background: rgba(63, 125, 78, 0.14);
+      font-weight: 700;
+    }
+
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .hud-btn {
+      appearance: none;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      background: #f3e8d2;
+      border: 1.5px solid var(--brass);
+      border-radius: 8px;
+      padding: 6px 11px;
+      min-height: 36px;
+      cursor: pointer;
+    }
+
+    .hud-btn:hover {
+      background: #ead9b8;
+    }
+
+    .hud-btn.accent {
+      background: var(--ocean);
+      color: #faf4e6;
+      border-color: var(--ocean-deep);
+    }
+
+    /* === TUTORIAL BANNER === */
+    .hud-mid {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    #tutorial-bar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      max-width: 680px;
+      width: 100%;
+      background: rgba(255, 250, 236, 0.96);
+      border: 2px solid var(--gold);
+      border-radius: 12px;
+      padding: 8px 14px;
+      box-shadow: 0 6px 18px rgba(20, 16, 10, 0.18);
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .tutorial-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* === CULINARY REMIX TOAST === */
+    #remix-toast {
+      pointer-events: auto;
+      max-width: 520px;
+      background: linear-gradient(180deg, #fff9e6 0%, #f5e4b8 100%);
+      border: 2px solid #c98f29;
+      border-radius: 12px;
+      padding: 9px 14px;
+      box-shadow: 0 8px 22px rgba(20, 16, 10, 0.24);
+      text-align: center;
+    }
+
+    .remix-badge {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #8c5a0d;
+    }
+
+    .remix-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .remix-fact {
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      margin-top: 2px;
+    }
+
+    /* === BOTTOM EXCHANGE TRAY === */
+    #exchange-tray {
+      pointer-events: auto;
+      width: min(920px, 100%);
+      margin: 0 auto;
+      background: rgba(250, 244, 230, 0.95);
+      border: 1.5px solid var(--brass);
+      border-radius: 14px;
+      padding: 9px 14px;
+      box-shadow: 0 8px 24px rgba(20, 16, 10, 0.2);
+    }
+
+    .tray-idle {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tray-idle-copy {
+      font-size: 14px;
+      color: var(--ink-soft);
+    }
+
+    .tray-quick-regions,
+    .tray-items-row,
+    .tray-dest-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .tray-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 7px;
+      font-size: 14px;
+    }
+
+    .tray-region-info {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tray-stat, .tray-sub {
+      font-size: 13px;
+      color: var(--ink-soft);
+    }
+
+    .status-ok {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--leaf);
+      background: rgba(63, 125, 78, 0.14);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .status-warn {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--warn);
+      background: rgba(166, 70, 62, 0.14);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .pill-btn, .dest-btn {
+      appearance: none;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      background: #f1e5cc;
+      border: 1.5px solid var(--brass);
+      border-radius: 999px;
+      padding: 6px 13px;
+      min-height: 36px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .dest-btn {
+      background: #e3f0f2;
+      border-color: var(--ocean);
+      color: var(--ocean-deep);
+    }
+
+    .pill-sub {
+      font-weight: 400;
+      color: var(--ink-soft);
+      margin-left: 3px;
+    }
+
+    .item-chip {
+      appearance: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: inherit;
+      text-align: left;
+      background: #fdf9ef;
+      border: 1.5px solid var(--brass);
+      border-radius: 10px;
+      padding: 6px 12px;
+      min-height: 44px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .item-chip:hover {
+      background: #f4e8ce;
+    }
+
+    .item-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid;
+      flex-shrink: 0;
+    }
+
+    .item-meta {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .item-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .item-tag {
+      font-size: 11.5px;
+      color: var(--ink-soft);
+    }
+
+    .text-btn {
+      appearance: none;
+      background: transparent;
+      border: 1px solid var(--brass-light);
+      border-radius: 6px;
+      color: var(--ink-soft);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      cursor: pointer;
+    }
+
+    .tut-highlight {
+      border-color: var(--gold) !important;
+      box-shadow: 0 0 0 3px rgba(230, 168, 23, 0.42);
+    }
+
+    .tray-empty {
+      font-size: 13px;
+      color: var(--ink-soft);
+      padding: 6px 0;
+    }
+
+    /* === MODALS (CONCEPT, GLOSSARY, VICTORY) === */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(15, 28, 34, 0.56);
+      backdrop-filter: blur(2px);
+    }
+
+    .modal-card {
+      width: min(560px, 100%);
+      max-height: min(86dvh, 660px);
+      overflow-y: auto;
+      background: linear-gradient(180deg, #faf4e6 0%, #f1e6ce 100%);
+      border: 2px solid var(--brass);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 20px 50px rgba(10, 18, 22, 0.45);
+    }
+
+    .modal-card[data-tone="solemn"] {
+      border-color: #8c3b3b;
+      background: linear-gradient(180deg, #f6f0ea 0%, #eadfd6 100%);
+    }
+
+    .modal-card[data-tone="warning"] {
+      border-color: #b5651d;
+    }
+
+    .modal-card[data-tone="triumph"] {
+      border-color: #c98f29;
+    }
+
+    .modal-badge {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ocean);
+      margin-bottom: 4px;
+    }
+
+    .modal-card h2 {
+      margin: 0 0 12px;
+      font-size: 24px;
+      line-height: 1.2;
+      color: var(--ink);
+    }
+
+    .concept-section {
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.52);
+      border: 1px solid rgba(140, 106, 56, 0.25);
+    }
+
+    .concept-section h3 {
+      margin: 0 0 4px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-soft);
+    }
+
+    .concept-section p {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.48;
+      color: var(--ink);
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    /* === GLOSSARY === */
+    .glossary-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .glossary-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .glossary-tabs button {
+      appearance: none;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      background: #efe3c8;
+      border: 1px solid var(--brass);
+      border-radius: 999px;
+      padding: 5px 12px;
+      cursor: pointer;
+      color: var(--ink);
+    }
+
+    .glossary-tabs button.active {
+      background: var(--ocean);
+      color: #faf4e6;
+      border-color: var(--ocean-deep);
+    }
+
+    .glossary-item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.55);
+      border: 1px solid rgba(140, 106, 56, 0.24);
+      margin-bottom: 8px;
+    }
+
+    .glossary-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .glossary-cat {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ocean);
+      text-transform: uppercase;
+    }
+
+    .glossary-def, .glossary-ex {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.42;
+      color: var(--ink);
+    }
+
+    .glossary-ex {
+      margin-top: 4px;
+      color: var(--ink-soft);
+    }
+
+    /* === VICTORY STATS === */
+    .victory-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .victory-stat {
+      background: rgba(255, 255, 255, 0.62);
+      border: 1px solid rgba(140, 106, 56, 0.28);
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .victory-stat .stat-value {
+      font-size: 22px;
+      color: var(--ocean-deep);
+    }
+
+    /* === MOBILE RESPONSIVE ADJUSTMENTS === */
+    @media (max-width: 760px) {
+      #hud-root {
+        padding: max(8px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom)) 10px;
+      }
+      .hud-top {
+        /* Leave clear space top-left for mobile host Play menu */
+        padding-left: 44px;
+        gap: 6px;
+      }
+      .hud-panel {
+        padding: 5px 9px;
+      }
+      .stat-value {
+        font-size: 15px;
+      }
+      .mission-panel {
+        order: 3;
+        flex: 1 1 100%;
+        max-width: none;
+      }
+      .hud-btn {
+        min-height: 40px;
+        padding: 6px 10px;
+        font-size: 12.5px;
+      }
+      #tutorial-bar {
+        font-size: 13px;
+        padding: 7px 10px;
+      }
+    }
+
+    /* === SHORT LANDSCAPE PHONE (e.g. 844x390) === */
+    @media (max-height: 520px) {
+      #title-overlay {
+        padding: 10px;
+      }
+      .title-card {
+        padding: 14px 20px;
+        max-height: calc(100dvh - 20px);
+        overflow-y: auto;
+      }
+      .title-kicker {
+        font-size: 11px;
+        margin-bottom: 3px;
+      }
+      .title-card h1 {
+        font-size: 24px;
+        margin-bottom: 6px;
+      }
+      .title-desc {
+        font-size: 13px;
+        line-height: 1.38;
+        margin-bottom: 10px;
+      }
+      .title-highlights {
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      .title-tag {
+        font-size: 11.5px;
+        padding: 3px 9px;
+      }
+      .primary-btn {
+        font-size: 15px;
+        padding: 8px 20px;
+        min-height: 40px;
+      }
+      #hud-root {
+        padding: 6px 10px;
+      }
+      .hud-top {
+        flex-wrap: nowrap;
+        padding-left: 44px;
+        gap: 6px;
+      }
+      .hud-panel {
+        padding: 4px 8px;
+        border-radius: 9px;
+      }
+      .stats-bar {
+        gap: 8px;
+        flex-wrap: nowrap;
+      }
+      .stat-label {
+        font-size: 9px;
+      }
+      .stat-value {
+        font-size: 13.5px;
+      }
+      .mission-panel {
+        flex: 1 1 160px;
+        min-width: 0;
+      }
+      #mission-title {
+        font-size: 12px;
+        margin-bottom: 1px;
+      }
+      .mission-req {
+        font-size: 11px;
+        padding: 1px 6px;
+      }
+      .controls-bar {
+        flex-wrap: nowrap;
+        gap: 4px;
+      }
+      .hud-btn {
+        min-height: 32px;
+        padding: 4px 8px;
+        font-size: 11.5px;
+      }
+      .hud-bottom {
+        gap: 4px;
+      }
+      #tutorial-bar {
+        padding: 5px 10px;
+        font-size: 12px;
+      }
+      #exchange-tray {
+        padding: 6px 10px;
+        border-radius: 10px;
+      }
+      .tray-idle-copy {
+        font-size: 12px;
+      }
+      .pill-btn, .dest-btn {
+        min-height: 30px;
+        padding: 4px 10px;
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="atlas-canvas" aria-label="Columbian Exchange Interactive World Map"></canvas>
+
+  <!-- Title Screen over live twin-hemisphere atlas -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-kicker">World History Simulation · 1492–1750</div>
+      <h1>Columbian Exchange Atlas</h1>
+      <p class="title-desc">
+        Before 1492, Italy had no tomatoes, Ireland had no potatoes, Thailand had no chili peppers,
+        and the Americas had no horses or wheat. Map how global crop, livestock, and silver transfers
+        remade every continent’s cuisine, population, and ecology forever.
+      </p>
+      <div class="title-highlights">
+        <span class="title-tag">Guided Missions</span>
+        <span class="title-tag">Caloric &amp; Ecological Model</span>
+        <span class="title-tag">Culinary Remixes</span>
+        <span class="title-tag">K–12 Glossary</span>
+      </div>
+      <button id="btn-start" class="primary-btn">Begin Mapping (1492)</button>
+    </div>
+  </div>
+
+  <!-- Live HUD Overlay -->
+  <div id="hud-root" class="hidden">
+    <div>
+      <div class="hud-top">
+        <div class="hud-panel stats-bar">
+          <div class="stat-block">
+            <span class="stat-label">Year</span>
+            <span id="hud-year" class="stat-value">1492</span>
+          </div>
+          <div class="stat-block">
+            <span class="stat-label">Global Pop</span>
+            <span id="hud-pop" class="stat-value">438M</span>
+          </div>
+          <div class="stat-block">
+            <span class="stat-label">Caloric Index</span>
+            <span id="hud-cal" class="stat-value">101</span>
+          </div>
+        </div>
+
+        <div class="hud-panel mission-panel">
+          <div id="mission-title">Mission 1: The Andean Superfood</div>
+          <div id="mission-checks"></div>
+        </div>
+
+        <div class="hud-panel controls-bar">
+          <button id="btn-pause" class="hud-btn">Pause</button>
+          <button id="btn-speed" class="hud-btn">1x</button>
+          <button id="btn-glossary" class="hud-btn accent">Glossary</button>
+          <button id="btn-mute" class="hud-btn">Sound</button>
+        </div>
+      </div>
+
+      <div class="hud-mid">
+        <div id="remix-toast" class="hidden"></div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div id="tutorial-bar" class="hidden">
+        <div id="tutorial-text"></div>
+        <div class="tutorial-actions">
+          <button id="btn-tutorial-done" class="hud-btn accent hidden">Start Exploring</button>
+          <button id="btn-tutorial-skip" class="text-btn">Skip</button>
+        </div>
+      </div>
+      <div id="exchange-tray"></div>
+    </div>
+  </div>
+
+  <!-- Pop-Up Concept Explanation Modal -->
+  <div id="concept-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div id="concept-card-box" class="modal-card" data-tone="discovery">
+      <div id="concept-badge" class="modal-badge">New Concept</div>
+      <h2 id="concept-title">Concept Title</h2>
+      <div class="concept-section">
+        <h3>In Plain Words</h3>
+        <p id="concept-def"></p>
+      </div>
+      <div class="concept-section">
+        <h3>Why It Mattered in History</h3>
+        <p id="concept-history"></p>
+      </div>
+      <div class="concept-section">
+        <h3>Real-World Connection Today</h3>
+        <p id="concept-modern"></p>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-concept-dismiss" class="primary-btn">Got It — Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Historian's Glossary Modal -->
+  <div id="glossary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="glossary-head">
+        <div>
+          <div class="modal-badge">K–12 Reference Guide</div>
+          <h2 style="margin:0;">Historian’s Glossary</h2>
+        </div>
+        <button id="btn-glossary-close" class="hud-btn">Close</button>
+      </div>
+      <div class="glossary-tabs">
+        <button class="active" data-gcat="All">All Terms</button>
+        <button data-gcat="Core Concept">Core Concepts</button>
+        <button data-gcat="Ecology &amp; Farming">Ecology &amp; Farming</button>
+        <button data-gcat="History &amp; Trade">History &amp; Trade</button>
+      </div>
+      <div id="glossary-list"></div>
+    </div>
+  </div>
+
+  <!-- Final Atlas Report (Victory) Modal -->
+  <div id="victory-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card" data-tone="triumph">
+      <div class="modal-badge">Planetary Network Mapped · 1492–1750</div>
+      <h2>Historian’s Final Atlas Report</h2>
+      <p style="margin:0 0 12px;font-size:15px;line-height:1.5;color:var(--ink-soft);">
+        You traced how the Columbian Exchange united the Old World and New World into one global ecological
+        and culinary web—sparking massive caloric booms, iconic food remixes, and profound demographic changes.
+      </p>
+      <div class="victory-grid">
+        <div class="victory-stat">
+          <div class="stat-label">Global Population</div>
+          <div id="victory-pop" class="stat-value">520M</div>
+        </div>
+        <div class="victory-stat">
+          <div class="stat-label">Caloric Index</div>
+          <div id="victory-cal" class="stat-value">145</div>
+        </div>
+        <div class="victory-stat">
+          <div class="stat-label">Culinary Remixes</div>
+          <div id="victory-remixes" class="stat-value">5 / 7</div>
+        </div>
+        <div class="victory-stat">
+          <div class="stat-label">Historian Score</div>
+          <div id="victory-score" class="stat-value">2400</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-victory-sandbox" class="hud-btn">Continue Sandbox</button>
+        <button id="btn-victory-restart" class="primary-btn">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
