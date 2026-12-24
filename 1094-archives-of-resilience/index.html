@@ -1,0 +1,985 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Archives of Resilience — Museum Exhibition &amp; Crisis Timeline Map</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment-bg: #f5ebd6;
+      --parchment-deep: #e8d7b5;
+      --parchment-card: #fbf5e7;
+      --ink-primary: #241c15;
+      --ink-muted: #5a4938;
+      --indigo-deep: #1f3352;
+      --indigo-mid: #2f4b75;
+      --indigo-soft: #e6ecf5;
+      --brass-gold: #b88a36;
+      --brass-bright: #e0b457;
+      --brass-dark: #7d5b1f;
+      --sepia-glow: rgba(224, 180, 87, 0.35);
+      --success-green: #2d5a43;
+      --success-bg: #e7f3ec;
+      --warn-rust: #8f3a2b;
+      --warn-bg: #faeae7;
+      --shadow-museum: 0 12px 32px rgba(24, 18, 12, 0.32);
+      --border-archival: 1.5px solid rgba(125, 91, 31, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #2b2218;
+      color: var(--ink-primary);
+      font-family: 'Spectral', Georgia, 'Times New Roman', serif;
+      user-select: none;
+    }
+
+    #game-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-root canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Diegetic HTML/CSS overlay container */
+    #ui-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Subtle paper texture helper */
+    .parchment-panel {
+      background:
+        radial-gradient(circle at 20% 15%, rgba(255, 252, 242, 0.65), transparent 55%),
+        linear-gradient(165deg, var(--parchment-card) 0%, var(--parchment-bg) 60%, var(--parchment-deep) 100%);
+      border: 2px solid var(--brass-dark);
+      box-shadow: var(--shadow-museum), inset 0 0 0 1px rgba(255, 248, 230, 0.7);
+      border-radius: 10px;
+      color: var(--ink-primary);
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(24, 19, 13, 0.35) 0%, rgba(20, 16, 12, 0.74) 100%);
+      pointer-events: auto;
+      transition: opacity 0.35s ease;
+    }
+
+    #title-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+      display: none;
+    }
+
+    .title-plaque {
+      max-width: 580px;
+      width: 100%;
+      padding: 28px 30px;
+      text-align: center;
+      position: relative;
+    }
+
+    .title-plaque::before {
+      content: '';
+      position: absolute;
+      inset: 7px;
+      border: 1px solid rgba(184, 138, 54, 0.55);
+      border-radius: 6px;
+      pointer-events: none;
+    }
+
+    .museum-eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--indigo-deep);
+      margin-bottom: 8px;
+    }
+
+    .title-heading {
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 700;
+      line-height: 1.12;
+      margin: 0 0 10px;
+      color: var(--indigo-deep);
+      text-shadow: 0 1px 0 rgba(255, 250, 240, 0.9);
+    }
+
+    .title-subtitle {
+      font-size: clamp(14px, 2vw, 17px);
+      line-height: 1.5;
+      color: var(--ink-muted);
+      margin: 0 0 20px;
+    }
+
+    .title-badges {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .badge-chip {
+      font-size: 13px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(31, 51, 82, 0.1);
+      border: 1px solid rgba(31, 51, 82, 0.28);
+      color: var(--indigo-deep);
+      font-weight: 700;
+    }
+
+    .title-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 16px;
+      min-height: 44px;
+      padding: 10px 20px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+      white-space: normal;
+      text-align: center;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #2b4770 0%, var(--indigo-deep) 100%);
+      color: #fdf6e6;
+      border: 1.5px solid var(--brass-bright);
+      box-shadow: 0 4px 14px rgba(31, 51, 82, 0.35);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(180deg, #355686 0%, #243c5f 100%);
+    }
+
+    .btn-secondary {
+      background: linear-gradient(180deg, #fcf6e8 0%, #ead8b5 100%);
+      color: var(--indigo-deep);
+      border: 1.5px solid var(--brass-dark);
+    }
+
+    .btn-secondary:hover {
+      background: linear-gradient(180deg, #fffaf0 0%, #efe0c1 100%);
+    }
+
+    .btn-compact {
+      min-height: 40px;
+      padding: 6px 12px;
+      font-size: 14px;
+    }
+
+    /* Top HUD Bar */
+    #hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-plaque {
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(251, 245, 231, 0.94);
+      border: 1.5px solid var(--brass-dark);
+      border-radius: 8px;
+      box-shadow: 0 4px 16px rgba(24, 18, 12, 0.25);
+    }
+
+    .hud-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--indigo-deep);
+      line-height: 1.1;
+    }
+
+    .hud-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+      line-height: 1.2;
+    }
+
+    .progress-track {
+      width: 110px;
+      height: 10px;
+      background: rgba(31, 51, 82, 0.16);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(125, 91, 31, 0.45);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--indigo-mid), var(--brass-gold));
+      transition: width 0.4s ease;
+    }
+
+    /* Contextual Node Hover/Focus Banner */
+    #node-preview-banner {
+      align-self: center;
+      max-width: 520px;
+      padding: 8px 16px;
+      text-align: center;
+      background: rgba(31, 51, 82, 0.92);
+      color: #fbf5e7;
+      border: 1.5px solid var(--brass-bright);
+      border-radius: 8px;
+      box-shadow: 0 6px 20px rgba(15, 22, 34, 0.4);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
+    }
+
+    #node-preview-banner.hidden {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+
+    .preview-era {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--brass-bright);
+      font-weight: 700;
+    }
+
+    .preview-name {
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .preview-hint {
+      font-size: 13px;
+      color: #e4d9c3;
+      margin-top: 2px;
+    }
+
+    /* Bottom Crisis Timeline Scrubber */
+    #hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .timeline-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      background: rgba(251, 245, 231, 0.94);
+      border: 1.5px solid var(--brass-dark);
+      border-radius: 10px;
+      box-shadow: 0 6px 22px rgba(24, 18, 12, 0.28);
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 100%;
+    }
+
+    .era-btn {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 13px;
+      font-weight: 700;
+      min-height: 38px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid rgba(125, 91, 31, 0.45);
+      background: rgba(245, 235, 214, 0.8);
+      color: var(--ink-primary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .era-btn.active {
+      background: var(--indigo-deep);
+      color: #fdf6e6;
+      border-color: var(--brass-bright);
+      box-shadow: 0 2px 8px rgba(31, 51, 82, 0.35);
+    }
+
+    /* Onboarding Tutorial Dock */
+    #tutorial-dock {
+      max-width: 490px;
+      width: 100%;
+      padding: 11px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      border-left: 5px solid var(--indigo-deep);
+    }
+
+    #tutorial-dock.hidden {
+      display: none;
+    }
+
+    .tutorial-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tutorial-step-tag {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--indigo-deep);
+    }
+
+    .tutorial-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--indigo-deep);
+      margin: 0;
+    }
+
+    .tutorial-body {
+      font-size: 14.5px;
+      line-height: 1.48;
+      margin: 0;
+      color: var(--ink-primary);
+    }
+
+    .tutorial-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(20, 15, 10, 0.66);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      pointer-events: auto;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: min(920px, 100%);
+      max-height: min(88dvh, 760px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-card.narrow {
+      width: min(560px, 100%);
+    }
+
+    .modal-header {
+      padding: 14px 20px;
+      background: linear-gradient(180deg, #273f64 0%, var(--indigo-deep) 100%);
+      color: #fbf5e7;
+      border-bottom: 2px solid var(--brass-gold);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .modal-header-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .modal-medallion {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+      flex-shrink: 0;
+      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.4));
+    }
+
+    .modal-eyebrow {
+      font-size: 11.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--brass-bright);
+      font-weight: 700;
+    }
+
+    .modal-title {
+      font-size: clamp(18px, 2.5vw, 23px);
+      font-weight: 700;
+      margin: 0;
+      line-height: 1.2;
+      color: #fdf8ec;
+    }
+
+    .btn-close {
+      background: rgba(255, 250, 240, 0.14);
+      color: #fdf8ec;
+      border: 1px solid rgba(224, 180, 87, 0.6);
+      min-width: 40px;
+      min-height: 40px;
+      border-radius: 6px;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .btn-close:hover {
+      background: rgba(255, 250, 240, 0.25);
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .modal-body.single-col {
+      grid-template-columns: 1fr;
+    }
+
+    .source-quote {
+      background: rgba(232, 215, 181, 0.55);
+      border-left: 4px solid var(--brass-dark);
+      padding: 11px 14px;
+      border-radius: 0 6px 6px 0;
+      font-style: italic;
+      font-size: 14.5px;
+      line-height: 1.5;
+      margin: 0 0 12px;
+    }
+
+    .source-citation {
+      display: block;
+      font-style: normal;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--indigo-deep);
+      margin-top: 6px;
+    }
+
+    .context-text {
+      font-size: 15px;
+      line-height: 1.58;
+      margin: 0 0 12px;
+    }
+
+    /* Clickable K-12 Vocabulary Terms */
+    .vocab-term {
+      background: rgba(31, 51, 82, 0.11);
+      color: var(--indigo-deep);
+      font-weight: 700;
+      border: none;
+      border-bottom: 2px dotted var(--indigo-mid);
+      border-radius: 3px;
+      padding: 0 4px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    .vocab-term:hover {
+      background: rgba(31, 51, 82, 0.2);
+    }
+
+    .vocab-card {
+      background: var(--indigo-soft);
+      border: 1.5px solid var(--indigo-mid);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .vocab-card-title {
+      font-weight: 700;
+      color: var(--indigo-deep);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Interactive Task Panel */
+    .task-box {
+      background: rgba(255, 252, 245, 0.85);
+      border: 1.5px solid rgba(125, 91, 31, 0.5);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+
+    .task-heading {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--indigo-deep);
+      margin: 0 0 4px;
+    }
+
+    .task-instructions {
+      font-size: 14px;
+      color: var(--ink-muted);
+      margin: 0 0 12px;
+      line-height: 1.42;
+    }
+
+    .puzzle-item {
+      background: #fffdf8;
+      border: 1px solid rgba(125, 91, 31, 0.4);
+      border-radius: 7px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .puzzle-item.solved {
+      background: var(--success-bg);
+      border-color: var(--success-green);
+    }
+
+    .puzzle-prompt {
+      font-size: 14.5px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--ink-primary);
+    }
+
+    .choice-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .choice-btn {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 13.5px;
+      font-weight: 700;
+      min-height: 38px;
+      padding: 6px 11px;
+      border-radius: 6px;
+      border: 1.5px solid rgba(31, 51, 82, 0.35);
+      background: #f8f2e4;
+      color: var(--indigo-deep);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      background: var(--indigo-soft);
+      border-color: var(--indigo-deep);
+    }
+
+    .choice-btn.correct {
+      background: var(--success-green);
+      color: #fff;
+      border-color: var(--success-green);
+    }
+
+    .choice-btn.wrong {
+      background: var(--warn-bg);
+      color: var(--warn-rust);
+      border-color: var(--warn-rust);
+    }
+
+    .feedback-banner {
+      padding: 9px 12px;
+      border-radius: 6px;
+      font-size: 14px;
+      line-height: 1.4;
+      margin-top: 8px;
+      font-weight: 700;
+    }
+
+    .feedback-banner.info {
+      background: var(--indigo-soft);
+      color: var(--indigo-deep);
+      border: 1px solid var(--indigo-mid);
+    }
+
+    .feedback-banner.success {
+      background: var(--success-bg);
+      color: var(--success-green);
+      border: 1px solid var(--success-green);
+    }
+
+    .feedback-banner.warn {
+      background: var(--warn-bg);
+      color: var(--warn-rust);
+      border: 1px solid var(--warn-rust);
+    }
+
+    /* Hydrological SVG diagram box */
+    .hydro-diagram {
+      width: 100%;
+      background: #f2e7cf;
+      border: 1.5px solid var(--brass-dark);
+      border-radius: 7px;
+      padding: 8px;
+      margin-bottom: 10px;
+    }
+
+    /* Textile SVG motif tile */
+    .textile-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .textile-swatch {
+      width: 54px;
+      height: 54px;
+      border-radius: 6px;
+      border: 1.5px solid var(--brass-dark);
+      flex-shrink: 0;
+      background: #f8f0dc;
+    }
+
+    /* Folio / Glossary grid */
+    .folio-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 12px;
+    }
+
+    .folio-card {
+      background: #fffdf8;
+      border: 1.5px solid rgba(125, 91, 31, 0.5);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .folio-card.locked {
+      opacity: 0.62;
+      background: rgba(232, 215, 181, 0.45);
+    }
+
+    .folio-card-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .folio-card-head img {
+      width: 40px;
+      height: 40px;
+      object-fit: contain;
+    }
+
+    .catalog-tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--brass-dark);
+    }
+
+    .completion-banner {
+      background: linear-gradient(135deg, #1f3352 0%, #2d4c78 100%);
+      color: #fdf6e6;
+      border: 2px solid var(--brass-bright);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    .wizard-steps {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .wizard-steps li {
+      background: rgba(255, 252, 245, 0.85);
+      border: 1px solid rgba(125, 91, 31, 0.4);
+      border-radius: 7px;
+      padding: 9px 12px;
+      font-size: 14.5px;
+      line-height: 1.45;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 780px) {
+      .modal-body {
+        grid-template-columns: 1fr;
+        padding: 14px;
+        gap: 14px;
+      }
+
+      .hud-plaque {
+        padding: 6px 10px;
+        gap: 8px;
+      }
+
+      .hud-title {
+        font-size: 14px;
+      }
+
+      .progress-track {
+        width: 76px;
+      }
+
+      .era-btn {
+        font-size: 12.5px;
+        padding: 5px 9px;
+      }
+
+      .title-plaque {
+        padding: 20px 18px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      /* Compact phone landscape */
+      #ui-overlay {
+        padding: 6px 10px;
+      }
+      .hud-plaque {
+        padding: 4px 9px;
+      }
+      .hud-sub {
+        display: none;
+      }
+      .btn-compact {
+        min-height: 34px;
+        padding: 4px 10px;
+        font-size: 13px;
+      }
+      .era-btn {
+        min-height: 32px;
+        padding: 3px 9px;
+        font-size: 12px;
+      }
+      #tutorial-dock {
+        padding: 8px 12px;
+        gap: 6px;
+      }
+      .tutorial-body {
+        font-size: 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <!-- Live Exhibition HUD & Interactive Overlays -->
+  <div id="ui-overlay">
+    <div id="hud-top">
+      <div class="hud-plaque interactive" id="hud-progress-plaque">
+        <div>
+          <div class="hud-title">Archives of Resilience</div>
+          <div class="hud-sub" id="hud-rank-label">Curator Apprentice</div>
+        </div>
+        <div>
+          <div class="hud-sub" id="hud-progress-text">0 / 6 Preserved</div>
+          <div class="progress-track" aria-label="Preservation Progress">
+            <div class="progress-fill" id="hud-progress-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group interactive">
+        <button class="btn btn-secondary btn-compact" id="btn-folio" type="button">Folio (0)</button>
+        <button class="btn btn-secondary btn-compact" id="btn-glossary" type="button">Glossary</button>
+        <button class="btn btn-secondary btn-compact" id="btn-guide" type="button">Guide</button>
+        <button class="btn btn-secondary btn-compact" id="btn-mute" type="button" aria-label="Toggle Audio">Sound On</button>
+      </div>
+    </div>
+
+    <div id="node-preview-banner" class="hidden" aria-live="polite">
+      <div class="preview-era" id="preview-era"></div>
+      <div class="preview-name" id="preview-name"></div>
+      <div class="preview-hint" id="preview-hint"></div>
+    </div>
+
+    <div id="hud-bottom">
+      <div id="tutorial-dock" class="parchment-panel interactive hidden" role="region" aria-label="Curator Tutorial">
+        <div class="tutorial-header">
+          <span class="tutorial-step-tag" id="tutorial-step-tag">CURATOR ORIENTATION · 1 / 4</span>
+          <button class="btn btn-secondary btn-compact" id="btn-tutorial-skip" type="button">Skip</button>
+        </div>
+        <h3 class="tutorial-title" id="tutorial-title"></h3>
+        <p class="tutorial-body" id="tutorial-body"></p>
+        <div class="tutorial-actions">
+          <button class="btn btn-primary btn-compact" id="btn-tutorial-next" type="button">Next</button>
+        </div>
+      </div>
+
+      <div class="timeline-bar interactive" id="timeline-bar" role="tablist" aria-label="Crisis Timeline Eras">
+        <button class="era-btn active" data-era="all" type="button">All Eras</button>
+        <button class="era-btn" data-era="era1" type="button">Era I: 1500s–1700s</button>
+        <button class="era-btn" data-era="era2" type="button">Era II: 1700s–1830s</button>
+        <button class="era-btn" data-era="era3" type="button">Era III: 1830s–1860s</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="parchment-panel title-plaque">
+      <div class="museum-eyebrow">Public-History Exhibition &amp; Crisis Timeline Map</div>
+      <h1 class="title-heading">Archives of Resilience</h1>
+      <p class="title-subtitle">
+        Step into the role of a museum curator preserving primary stories of West African agricultural engineering, Middle Passage mutual aid, Gullah Geechee heritage, self-liberated Maroon communities, and coded freedom networks.
+      </p>
+      <div class="title-badges">
+        <span class="badge-chip">6 Primary Source Archives</span>
+        <span class="badge-chip">Hydrological &amp; Ledger Puzzles</span>
+        <span class="badge-chip">K–12 Plain-Language Glossary</span>
+      </div>
+      <div class="title-actions">
+        <button class="btn btn-primary" id="btn-start-exhibition" type="button">Enter Exhibition</button>
+        <button class="btn btn-secondary hidden" id="btn-reset-archive" type="button">New Archive</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Primary Source Investigation Modal -->
+  <div id="investigation-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="inv-title">
+    <div class="parchment-panel modal-card">
+      <div class="modal-header">
+        <div class="modal-header-meta">
+          <img id="inv-medallion" class="modal-medallion" src="" alt="">
+          <div>
+            <div class="modal-eyebrow" id="inv-eyebrow"></div>
+            <h2 class="modal-title" id="inv-title"></h2>
+          </div>
+        </div>
+        <button class="btn-close" id="btn-inv-close" type="button" aria-label="Close Investigation">✕</button>
+      </div>
+      <div class="modal-body" id="inv-body"></div>
+    </div>
+  </div>
+
+  <!-- Explanation Wizard Modal -->
+  <div id="wizard-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wiz-title">
+    <div class="parchment-panel modal-card narrow">
+      <div class="modal-header">
+        <div>
+          <div class="modal-eyebrow" id="wiz-eyebrow">Curator System Guide</div>
+          <h2 class="modal-title" id="wiz-title"></h2>
+        </div>
+        <button class="btn-close" id="btn-wiz-close" type="button" aria-label="Close Guide">✕</button>
+      </div>
+      <div class="modal-body single-col" id="wiz-body"></div>
+    </div>
+  </div>
+
+  <!-- Curator's Folio & Glossary Modal -->
+  <div id="folio-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="folio-title">
+    <div class="parchment-panel modal-card">
+      <div class="modal-header">
+        <div>
+          <div class="modal-eyebrow" id="folio-eyebrow">Museum Archive</div>
+          <h2 class="modal-title" id="folio-title">Curator's Folio</h2>
+        </div>
+        <button class="btn-close" id="btn-folio-close" type="button" aria-label="Close Folio">✕</button>
+      </div>
+      <div class="modal-body single-col" id="folio-body"></div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,1253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Civic Architect: Four Pillars</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'CivicDisplay';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'CivicBody';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #0b1628;
+      --panel-bg: rgba(12, 23, 42, 0.88);
+      --panel-border: rgba(148, 197, 255, 0.24);
+      --text-main: #f4f8ff;
+      --text-muted: #b3c7e6;
+      --p-macro: #f5a623;
+      --p-dialogue: #f06565;
+      --p-research: #2dd4bf;
+      --p-democracy: #34d399;
+      --gold: #ffd166;
+      --danger: #ff6b6b;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'CivicBody', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+
+    #phaser-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 0;
+    }
+
+    #phaser-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Main HUD Layer */
+    #hud-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(12px + var(--safe-left));
+      gap: 8px;
+    }
+
+    #hud-layer.hidden {
+      display: none;
+    }
+
+    /* Top Metrics Bar */
+    .top-bar {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(10, 20, 38, 0.88);
+      border: 1px solid rgba(148, 197, 255, 0.28);
+      border-radius: var(--radius-lg);
+      padding: 8px 12px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand-year {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .year-badge {
+      background: linear-gradient(135deg, #1d3b66, #13294b);
+      border: 1px solid rgba(255, 209, 102, 0.55);
+      border-radius: 10px;
+      padding: 4px 10px;
+      display: flex;
+      flex-direction: column;
+      min-width: 102px;
+    }
+
+    .year-label {
+      font-family: 'CivicDisplay', sans-serif;
+      font-size: 16px;
+      color: var(--gold);
+      letter-spacing: 0.4px;
+      line-height: 1.1;
+    }
+
+    .year-progress-track {
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 99px;
+      margin-top: 4px;
+      overflow: hidden;
+    }
+
+    .year-progress-fill {
+      height: 100%;
+      width: 3%;
+      background: linear-gradient(90deg, var(--p-macro), var(--p-research), var(--p-democracy));
+      transition: width 0.3s ease;
+    }
+
+    .metrics-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      justify-content: center;
+    }
+
+    .metric-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 4px 9px;
+      min-width: 96px;
+      cursor: help;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+
+    .metric-pill:hover {
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .metric-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .metric-info {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .metric-name {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+    }
+
+    .metric-val-row {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+
+    .metric-val {
+      font-family: 'CivicDisplay', sans-serif;
+      font-size: 15px;
+      color: var(--text-main);
+    }
+
+    .metric-delta {
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .metric-delta.pos { color: #5eead4; }
+    .metric-delta.neg { color: #ff8080; }
+    .metric-delta.flat { color: var(--text-muted); }
+
+    .controls-strip {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .btn-hud {
+      font-family: 'CivicDisplay', sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.3px;
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      padding: 6px 10px;
+      min-height: 36px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .btn-hud:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .btn-hud:active {
+      transform: scale(0.96);
+    }
+
+    .btn-hud.active {
+      background: rgba(45, 212, 191, 0.28);
+      border-color: var(--p-research);
+      color: #ffffff;
+    }
+
+    .btn-hud.primary {
+      background: linear-gradient(135deg, #f5a623, #e67e22);
+      border-color: #ffd166;
+      color: #101828;
+    }
+
+    /* Mid Viewport Open Stage & Floating Toast */
+    .stage-window {
+      flex: 1;
+      min-height: 110px;
+      position: relative;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding-top: 6px;
+    }
+
+    .status-banner {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(11, 22, 40, 0.84);
+      border: 1px solid rgba(255, 209, 102, 0.55);
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 13px;
+      color: var(--gold);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+      max-width: 92%;
+      text-align: center;
+      transition: opacity 0.25s, transform 0.25s;
+    }
+
+    .status-banner.hidden {
+      opacity: 0;
+      transform: translateY(-8px);
+      pointer-events: none;
+    }
+
+    .synergy-chip {
+      position: absolute;
+      right: 6px;
+      top: 6px;
+      pointer-events: auto;
+      background: rgba(11, 22, 40, 0.82);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      border-radius: 10px;
+      padding: 4px 10px;
+      font-size: 12px;
+      color: #a7f3d0;
+      cursor: help;
+    }
+
+    /* Bottom Four Illuminated Panels Dock */
+    .pillars-dock {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .mobile-pillar-tabs {
+      display: none;
+      gap: 6px;
+    }
+
+    .pillar-tab-btn {
+      flex: 1;
+      min-height: 44px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(12, 23, 42, 0.9);
+      color: var(--text-muted);
+      font-family: 'CivicDisplay', sans-serif;
+      font-size: 12px;
+      padding: 4px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .pillar-tab-btn.active {
+      color: #ffffff;
+      border-width: 2px;
+      box-shadow: 0 0 14px rgba(255, 255, 255, 0.16);
+    }
+
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .pillar-panel {
+      background: var(--panel-bg);
+      border: 1.5px solid var(--panel-border);
+      border-radius: var(--radius-lg);
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.4);
+      position: relative;
+      transition: border-color 0.25s, box-shadow 0.25s, transform 0.2s;
+    }
+
+    .pillar-panel[data-pillar="macro"] { --accent: var(--p-macro); }
+    .pillar-panel[data-pillar="dialogue"] { --accent: var(--p-dialogue); }
+    .pillar-panel[data-pillar="research"] { --accent: var(--p-research); }
+    .pillar-panel[data-pillar="democracy"] { --accent: var(--p-democracy); }
+
+    .pillar-panel.illuminated {
+      border-color: var(--accent);
+      box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 32%, transparent), 0 8px 24px rgba(0, 0, 0, 0.42);
+    }
+
+    .pillar-panel.tutorial-highlight {
+      border-color: #ffd166 !important;
+      box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.65), 0 0 28px rgba(255, 209, 102, 0.5) !important;
+      z-index: 35;
+      transform: translateY(-2px);
+    }
+
+    .pillar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 5px;
+    }
+
+    .pillar-title-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .pillar-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: color-mix(in srgb, var(--accent) 22%, transparent);
+      border: 1px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    .pillar-title {
+      font-family: 'CivicDisplay', sans-serif;
+      font-size: 13px;
+      color: var(--accent);
+      line-height: 1.15;
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+
+    .pillar-score-badge {
+      font-family: 'CivicDisplay', sans-serif;
+      font-size: 14px;
+      color: #ffffff;
+      background: color-mix(in srgb, var(--accent) 24%, rgba(0, 0, 0, 0.35));
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 2px 7px;
+      flex-shrink: 0;
+    }
+
+    /* Budget Slider */
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .slider-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .slider-val {
+      font-family: 'CivicDisplay', sans-serif;
+      color: var(--text-main);
+    }
+
+    input[type="range"].civic-slider {
+      width: 100%;
+      height: 6px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin: 2px 0;
+    }
+
+    /* Policy Toggles */
+    .policies-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .policy-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .policy-toggle {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      padding: 6px 8px;
+      min-height: 36px;
+      color: var(--text-main);
+      font-family: 'CivicBody', sans-serif;
+      font-size: 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .policy-toggle:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .policy-toggle.active {
+      background: color-mix(in srgb, var(--accent) 24%, rgba(12, 23, 42, 0.9));
+      border-color: var(--accent);
+      box-shadow: inset 0 0 10px color-mix(in srgb, var(--accent) 22%, transparent);
+    }
+
+    .policy-cost {
+      font-family: 'CivicDisplay', sans-serif;
+      font-size: 11px;
+      color: var(--gold);
+      flex-shrink: 0;
+    }
+
+    .info-dot-btn {
+      width: 28px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+      font-family: 'CivicDisplay', sans-serif;
+      font-size: 12px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .info-dot-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+    }
+
+    /* Instant Civic Action Button */
+    .action-btn {
+      margin-top: auto;
+      width: 100%;
+      min-height: 38px;
+      border-radius: 9px;
+      border: 1px solid var(--accent);
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 30%, #10203a), color-mix(in srgb, var(--accent) 16%, #0b1628));
+      color: #ffffff;
+      font-family: 'CivicDisplay', sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.3px;
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.1s, filter 0.15s, opacity 0.2s;
+    }
+
+    .action-btn:hover:not(:disabled) {
+      filter: brightness(1.15);
+    }
+
+    .action-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 35%, rgba(11, 22, 40, 0.22) 0%, rgba(11, 22, 40, 0.72) 100%);
+    }
+
+    #title-overlay.hidden {
+      display: none;
+    }
+
+    .title-card {
+      background: rgba(10, 21, 40, 0.88);
+      border: 2px solid rgba(255, 209, 102, 0.55);
+      border-radius: 20px;
+      padding: 24px 28px;
+      max-width: 560px;
+      width: 100%;
+      text-align: center;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .title-eyebrow {
+      font-family: 'CivicDisplay', sans-serif;
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--p-research);
+      margin-bottom: 6px;
+    }
+
+    .title-main {
+      font-family: 'CivicDisplay', sans-serif;
+      font-size: clamp(28px, 5vw, 42px);
+      line-height: 1.08;
+      margin: 0 0 10px;
+      background: linear-gradient(90deg, #ffd166, #ffffff, #5eead4);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .title-sub {
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--text-muted);
+      margin: 0 0 18px;
+    }
+
+    .title-pillars-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .title-pillar-chip {
+      background: rgba(255, 255, 255, 0.06);
+      border-left: 3px solid var(--chip-color);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12.5px;
+      color: var(--text-main);
+    }
+
+    .title-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .btn-primary-cta {
+      font-family: 'CivicDisplay', sans-serif;
+      font-size: 17px;
+      letter-spacing: 0.5px;
+      padding: 13px 28px;
+      min-height: 48px;
+      border-radius: 12px;
+      border: 2px solid #ffe49e;
+      background: linear-gradient(135deg, #f5a623, #f07d24);
+      color: #0b1628;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(245, 166, 35, 0.42);
+      transition: transform 0.12s, filter 0.15s;
+    }
+
+    .btn-primary-cta:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary-cta {
+      font-family: 'CivicDisplay', sans-serif;
+      font-size: 15px;
+      padding: 12px 20px;
+      min-height: 48px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(148, 197, 255, 0.45);
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    /* Modals (Concept Explanation, Civic Event, Glossary, Report Card) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(6, 13, 25, 0.72);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      background: #0f1d36;
+      border: 2px solid rgba(148, 197, 255, 0.38);
+      border-radius: 18px;
+      padding: 20px 22px;
+      max-width: 560px;
+      width: 100%;
+      max-height: 86dvh;
+      overflow-y: auto;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-tag {
+      display: inline-block;
+      font-family: 'CivicDisplay', sans-serif;
+      font-size: 11px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 99px;
+      background: rgba(45, 212, 191, 0.2);
+      color: var(--p-research);
+      border: 1px solid rgba(45, 212, 191, 0.45);
+      margin-bottom: 8px;
+    }
+
+    .modal-title {
+      font-family: 'CivicDisplay', sans-serif;
+      font-size: 22px;
+      margin: 0 0 8px;
+      color: #ffffff;
+    }
+
+    .modal-body {
+      font-size: 14.5px;
+      line-height: 1.5;
+      color: #dbe8ff;
+      margin: 0 0 14px;
+    }
+
+    .concept-box {
+      background: rgba(255, 255, 255, 0.05);
+      border-left: 3px solid var(--gold);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+
+    .concept-box strong {
+      color: var(--gold);
+      display: block;
+      margin-bottom: 2px;
+      font-family: 'CivicDisplay', sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+
+    .event-choices {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 12px;
+    }
+
+    .event-choice-btn {
+      width: 100%;
+      text-align: left;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1.5px solid rgba(148, 197, 255, 0.28);
+      border-radius: 12px;
+      padding: 11px 14px;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .event-choice-btn:hover {
+      background: rgba(45, 212, 191, 0.14);
+      border-color: var(--p-research);
+      transform: translateY(-1px);
+    }
+
+    .event-choice-title {
+      font-family: 'CivicDisplay', sans-serif;
+      font-size: 15px;
+      color: var(--gold);
+      margin-bottom: 3px;
+    }
+
+    .event-choice-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.35;
+      margin-bottom: 5px;
+    }
+
+    .event-choice-effects {
+      font-family: 'CivicDisplay', sans-serif;
+      font-size: 11.5px;
+      color: #a7f3d0;
+    }
+
+    /* Interactive Onboarding Tutorial Floating Card */
+    #tutorial-card {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 38;
+      width: min(500px, calc(100vw - 24px));
+      background: rgba(12, 26, 48, 0.96);
+      border: 2px solid var(--gold);
+      border-radius: 16px;
+      padding: 15px 18px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
+      pointer-events: auto;
+    }
+
+    #tutorial-card.hidden {
+      display: none;
+    }
+
+    .tut-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .tut-step-badge {
+      font-family: 'CivicDisplay', sans-serif;
+      font-size: 11px;
+      color: #0b1628;
+      background: var(--gold);
+      padding: 2px 9px;
+      border-radius: 99px;
+    }
+
+    .tut-title {
+      font-family: 'CivicDisplay', sans-serif;
+      font-size: 18px;
+      color: #ffffff;
+      margin: 0 0 6px;
+    }
+
+    .tut-text {
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #dbe8ff;
+      margin: 0 0 12px;
+    }
+
+    .tut-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Report Card Grid */
+    .report-grade {
+      font-family: 'CivicDisplay', sans-serif;
+      font-size: 52px;
+      line-height: 1;
+      color: var(--gold);
+      text-align: center;
+      margin: 4px 0 8px;
+    }
+
+    .report-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 12px 0 16px;
+    }
+
+    .report-stat {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+      padding: 9px 11px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .report-stat-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .report-stat-val {
+      font-family: 'CivicDisplay', sans-serif;
+      font-size: 19px;
+      color: #ffffff;
+    }
+
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+
+    .glossary-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .glossary-term {
+      font-family: 'CivicDisplay', sans-serif;
+      font-size: 14px;
+      color: var(--gold);
+      margin-bottom: 3px;
+    }
+
+    .glossary-def {
+      font-size: 13px;
+      color: #dbe8ff;
+      line-height: 1.4;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1020px) {
+      .pillars-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+      }
+      .pillar-panel {
+        padding: 8px 9px;
+        gap: 5px;
+      }
+      .stage-window {
+        min-height: 80px;
+      }
+    }
+
+    @media (max-width: 680px), (max-height: 500px) {
+      #hud-layer {
+        padding: calc(5px + var(--safe-top)) calc(8px + var(--safe-right)) calc(5px + var(--safe-bottom)) calc(8px + var(--safe-left));
+        gap: 4px;
+      }
+      .top-bar {
+        padding: 4px 8px;
+        gap: 4px;
+      }
+      .year-badge {
+        min-width: 82px;
+        padding: 3px 7px;
+      }
+      .year-label {
+        font-size: 13px;
+      }
+      .metric-pill {
+        min-width: 60px;
+        padding: 2px 6px;
+        gap: 4px;
+      }
+      .metric-name { font-size: 8.5px; }
+      .metric-val { font-size: 12.5px; }
+      .metric-delta { display: none; }
+      .btn-hud {
+        padding: 4px 7px;
+        min-height: 32px;
+        font-size: 11px;
+      }
+      .stage-window {
+        min-height: 20px;
+      }
+      .mobile-pillar-tabs {
+        display: flex;
+      }
+      .pillar-tab-btn {
+        min-height: 34px;
+        padding: 3px 5px;
+        font-size: 11px;
+        flex-direction: row;
+        gap: 5px;
+      }
+      .pillars-grid {
+        grid-template-columns: 1fr;
+      }
+      .pillar-panel {
+        display: none;
+        padding: 6px 8px;
+        gap: 5px;
+      }
+      .pillar-panel.mobile-active {
+        display: flex;
+      }
+      .synergy-chip {
+        display: none;
+      }
+      #tutorial-card {
+        top: 56px;
+        bottom: auto;
+        padding: 10px 12px;
+      }
+      .tut-title {
+        font-size: 15px;
+        margin-bottom: 3px;
+      }
+      .tut-text {
+        font-size: 12px;
+        line-height: 1.32;
+        margin-bottom: 8px;
+      }
+    }
+
+    /* Short Landscape Phones (e.g. 844x390) */
+    @media (max-height: 460px) and (min-width: 560px) {
+      .top-bar {
+        flex-wrap: nowrap;
+      }
+      .metrics-strip {
+        flex-wrap: nowrap;
+        gap: 4px;
+      }
+      .pillar-header {
+        padding-bottom: 3px;
+      }
+      .slider-row {
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+      }
+      .slider-label-row {
+        min-width: 110px;
+        gap: 6px;
+      }
+      .policies-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px;
+      }
+      .policy-toggle, .info-dot-btn, .action-btn {
+        min-height: 34px;
+        padding: 4px 7px;
+      }
+      #tutorial-card {
+        top: 46px;
+        width: min(520px, calc(100vw - 24px));
+        padding: 7px 11px;
+      }
+      .tut-header {
+        margin-bottom: 3px;
+      }
+      .tut-title {
+        font-size: 14px;
+        margin-bottom: 2px;
+      }
+      .tut-text {
+        font-size: 11.5px;
+        line-height: 1.25;
+        margin-bottom: 6px;
+      }
+      .tut-actions .btn-hud {
+        min-height: 28px;
+        padding: 3px 10px;
+      }
+    }
+
+    /* Portrait Phones (e.g. 390x844) */
+    @media (max-width: 559px) {
+      .pillar-tab-btn {
+        min-height: 44px;
+        flex-direction: column;
+        gap: 1px;
+      }
+      .policy-toggle, .info-dot-btn, .action-btn {
+        min-height: 44px;
+      }
+      #tutorial-card {
+        top: 138px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="phaser-container"></div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-eyebrow">Civic Academy Capstone Simulation</div>
+      <h1 class="title-main">Civic Architect: Four Pillars</h1>
+      <p class="title-sub">
+        Serve as Chief Civic Architect of <strong>Knowledge City</strong>! Harmonize four illuminated civic consoles across 30 thriving years—balancing budgets, public trust, open research, and democratic inclusion.
+      </p>
+      <div class="title-pillars-row">
+        <div class="title-pillar-chip" style="--chip-color: #f5a623;"><strong>1. Macroeconomics</strong><br>Budgets, transit &amp; public goods</div>
+        <div class="title-pillar-chip" style="--chip-color: #f06565;"><strong>2. Civic Dialogue</strong><br>Media literacy &amp; workshops</div>
+        <div class="title-pillar-chip" style="--chip-color: #2dd4bf;"><strong>3. Open Research</strong><br>Libraries, STEM &amp; clean tech</div>
+        <div class="title-pillar-chip" style="--chip-color: #34d399;"><strong>4. Democracy</strong><br>Participatory councils &amp; equity</div>
+      </div>
+      <div class="title-actions">
+        <button id="btn-start-new" class="btn-primary-cta">Begin Civic Term</button>
+        <button id="btn-continue-save" class="btn-secondary-cta" style="display: none;">Continue Saved Term</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Gameplay HUD -->
+  <div id="hud-layer" class="hidden">
+    <header class="top-bar">
+      <div class="brand-year">
+        <div class="year-badge">
+          <span id="hud-year-text" class="year-label">Year 1 / 30</span>
+          <div class="year-progress-track">
+            <div id="hud-year-fill" class="year-progress-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="metrics-strip">
+        <div class="metric-pill" data-concept="prosperity" title="Prosperity &amp; Local Economy">
+          <span class="metric-dot" style="background: var(--p-macro);"></span>
+          <div class="metric-info">
+            <span class="metric-name">Prosperity</span>
+            <div class="metric-val-row">
+              <span id="val-prosperity" class="metric-val">55</span>
+              <span id="delta-prosperity" class="metric-delta flat">+0</span>
+            </div>
+          </div>
+        </div>
+        <div class="metric-pill" data-concept="civic_trust" title="Public Trust &amp; Civic Dialogue">
+          <span class="metric-dot" style="background: var(--p-dialogue);"></span>
+          <div class="metric-info">
+            <span class="metric-name">Trust</span>
+            <div class="metric-val-row">
+              <span id="val-trust" class="metric-val">55</span>
+              <span id="delta-trust" class="metric-delta flat">+0</span>
+            </div>
+          </div>
+        </div>
+        <div class="metric-pill" data-concept="open_access" title="Innovation &amp; Open Research">
+          <span class="metric-dot" style="background: var(--p-research);"></span>
+          <div class="metric-info">
+            <span class="metric-name">Innovation</span>
+            <div class="metric-val-row">
+              <span id="val-innovation" class="metric-val">50</span>
+              <span id="delta-innovation" class="metric-delta flat">+0</span>
+            </div>
+          </div>
+        </div>
+        <div class="metric-pill" data-concept="equity" title="Equity &amp; Democratic Inclusion">
+          <span class="metric-dot" style="background: var(--p-democracy);"></span>
+          <div class="metric-info">
+            <span class="metric-name">Equity</span>
+            <div class="metric-val-row">
+              <span id="val-equity" class="metric-val">52</span>
+              <span id="delta-equity" class="metric-delta flat">+0</span>
+            </div>
+          </div>
+        </div>
+        <div class="metric-pill" data-concept="balanced_budget" title="City Treasury (Millions)">
+          <span class="metric-dot" style="background: var(--gold);"></span>
+          <div class="metric-info">
+            <span class="metric-name">Treasury</span>
+            <div class="metric-val-row">
+              <span id="val-treasury" class="metric-val">$120M</span>
+              <span id="delta-treasury" class="metric-delta pos">+$4M</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-strip">
+        <button id="btn-pause" class="btn-hud" aria-label="Pause simulation">Pause</button>
+        <button id="btn-speed-1x" class="btn-hud active" aria-label="Normal speed">1x</button>
+        <button id="btn-speed-2x" class="btn-hud" aria-label="Fast speed">2x</button>
+        <button id="btn-next-year" class="btn-hud primary" aria-label="Advance one year">+1 Yr</button>
+        <button id="btn-glossary" class="btn-hud" aria-label="Open glossary">Glossary</button>
+        <button id="btn-mute" class="btn-hud" aria-label="Toggle audio">Sound</button>
+      </div>
+    </header>
+
+    <div class="stage-window">
+      <div id="status-banner" class="status-banner hidden">
+        <span id="status-banner-text">Welcome to Knowledge City!</span>
+      </div>
+      <div id="synergy-chip" class="synergy-chip" data-concept="civic_synergy">
+        Four-Pillar Synergy: <strong id="val-synergy">Balanced</strong>
+      </div>
+    </div>
+
+    <section class="pillars-dock" aria-label="Four Civic Pillars Dashboard">
+      <div id="mobile-pillar-tabs" class="mobile-pillar-tabs"></div>
+      <div id="pillars-grid" class="pillars-grid"></div>
+    </section>
+  </div>
+
+  <!-- Interactive Onboarding Tutorial Card -->
+  <div id="tutorial-card" class="hidden" role="dialog" aria-label="Civic Architect Tutorial">
+    <div class="tut-header">
+      <span id="tut-step-badge" class="tut-step-badge">Step 1 of 5</span>
+      <button id="btn-tut-skip" class="btn-hud" style="min-height: 28px; padding: 3px 9px;">Skip</button>
+    </div>
+    <h2 id="tut-title" class="tut-title">Welcome, Chief Civic Architect!</h2>
+    <p id="tut-text" class="tut-text"></p>
+    <div class="tut-actions">
+      <button id="btn-tut-prev" class="btn-hud">Back</button>
+      <button id="btn-tut-next" class="btn-hud primary">Next</button>
+    </div>
+  </div>
+
+  <!-- Concept Explanation Modal -->
+  <div id="concept-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <span id="concept-tag" class="modal-tag">Civic Academy Concept</span>
+      <h2 id="concept-title" class="modal-title">Fiscal Multiplier</h2>
+      <p id="concept-plain" class="modal-body"></p>
+      <div class="concept-box">
+        <strong>In Real Life</strong>
+        <span id="concept-realworld"></span>
+      </div>
+      <div class="concept-box" style="border-left-color: var(--p-research);">
+        <strong>How It Helps Knowledge City</strong>
+        <span id="concept-ingame"></span>
+      </div>
+      <div style="display: flex; justify-content: flex-end; margin-top: 14px;">
+        <button id="btn-concept-close" class="btn-primary-cta" style="padding: 10px 22px; font-size: 15px;">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dynamic Civic Event Modal -->
+  <div id="event-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <span id="event-tag" class="modal-tag" style="background: rgba(245, 166, 35, 0.2); color: #ffd166; border-color: #f5a623;">Year 4 Civic Event</span>
+      <h2 id="event-title" class="modal-title">Regional Market Slump</h2>
+      <p id="event-desc" class="modal-body"></p>
+      <div id="event-choices" class="event-choices"></div>
+    </div>
+  </div>
+
+  <!-- Glossary Modal -->
+  <div id="glossary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <span class="modal-tag">Civic Academy Glossary</span>
+      <h2 class="modal-title">Plain-Language Civic Guide</h2>
+      <p class="modal-body" style="margin-bottom: 10px;">Explore real-world economics, media literacy, research, and democracy concepts for students and families.</p>
+      <div id="glossary-list" class="glossary-list"></div>
+      <div style="display: flex; justify-content: flex-end;">
+        <button id="btn-glossary-close" class="btn-hud primary" style="padding: 8px 18px;">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Year 30 / End-of-Term Civic Report Card Modal -->
+  <div id="report-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card" style="text-align: center;">
+      <span id="report-tag" class="modal-tag">30-Year Civic Capstone Complete</span>
+      <h2 id="report-title" class="modal-title">Beacon of Civic Flourishing</h2>
+      <div id="report-grade" class="report-grade">S</div>
+      <p id="report-summary" class="modal-body"></p>
+      <div id="report-grid" class="report-grid"></div>
+      <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
+        <button id="btn-restart-term" class="btn-primary-cta">Start New 30-Year Term</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

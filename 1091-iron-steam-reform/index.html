@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Iron, Steam &amp; Reform</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <!-- Diegetic Victorian Iron & Steam Blueprint UI Overlay -->
+  <div id="ui-layer">
+    <!-- Title Screen Overlay (over live animated world) -->
+    <div id="title-overlay" class="overlay-screen">
+      <div class="title-card">
+        <div class="blueprint-badge">19TH-CENTURY CIVIC &amp; RAIL SIMULATION</div>
+        <h1 class="game-title">Iron, Steam &amp; Reform</h1>
+        <p class="game-subtitle">
+          Wire coal mines, textile mills, and steam railways—while investing your profits in sewers, clinics, clean air, and schools so your mill town thrives in sunlight.
+        </p>
+        <div class="title-pillars">
+          <div class="pillar">
+            <span class="pillar-icon">⛏</span>
+            <span>Steam &amp; Rail</span>
+          </div>
+          <div class="pillar">
+            <span class="pillar-icon">✚</span>
+            <span>Public Health</span>
+          </div>
+          <div class="pillar">
+            <span class="pillar-icon">☀</span>
+            <span>Civic Reforms</span>
+          </div>
+        </div>
+        <button id="start-btn" class="btn-primary btn-large" type="button">Begin Reform</button>
+        <p id="control-hint" class="control-hint">Click or drag to build rails &amp; sewers • Drag with right-click or Pan tool to move map</p>
+      </div>
+    </div>
+
+    <!-- Active Gameplay HUD -->
+    <div id="hud-root" class="hud-root hidden">
+      <!-- Top Resource & Status Bar -->
+      <header class="hud-top">
+        <div class="stat-group">
+          <div class="stat-pill" title="Town Treasury (£)">
+            <span class="stat-label">Funds</span>
+            <span id="stat-funds" class="stat-value mono">£260</span>
+          </div>
+          <div class="stat-pill" title="Coal Stockpile">
+            <span class="stat-label">Coal</span>
+            <span id="stat-coal" class="stat-value mono">0</span>
+          </div>
+          <div class="stat-pill" title="Industrial Output (Goal: 100)">
+            <span class="stat-label">Output</span>
+            <span id="stat-output" class="stat-value mono">0/100</span>
+          </div>
+          <div class="stat-pill" title="Living Standards (Goal: 80%)">
+            <span class="stat-label">Living</span>
+            <span id="stat-living" class="stat-value mono">32%</span>
+          </div>
+          <div class="stat-pill" title="Public Health (Goal: 80%)">
+            <span class="stat-label">Health</span>
+            <span id="stat-health" class="stat-value mono">68%</span>
+          </div>
+          <div class="stat-pill stat-pill-air" title="Air Quality">
+            <span class="stat-label">Air</span>
+            <span id="stat-air" class="stat-value mono">70%</span>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button id="btn-sewer-view" class="hud-icon-btn" type="button" title="Toggle Underground Sewer Blueprint (U)">
+            <span class="btn-ico">≋</span><span class="btn-txt">Pipes</span>
+          </button>
+          <button id="btn-goals" class="hud-icon-btn" type="button" title="Town Goals &amp; Glossary">
+            <span class="btn-ico">★</span><span class="btn-txt">Goals</span>
+          </button>
+          <button id="btn-pause" class="hud-icon-btn" type="button" title="Pause / Resume Simulation">
+            <span class="btn-ico" id="pause-ico">❚❚</span>
+          </button>
+          <button id="btn-mute" class="hud-icon-btn" type="button" title="Mute / Unmute Audio">
+            <span class="btn-ico" id="mute-ico">🔊</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Outbreak Alert Banner (shown when cholera is active) -->
+      <div id="alert-banner" class="alert-banner hidden" role="alert">
+        <span class="alert-dot">!</span>
+        <span id="alert-text">Cholera outbreak in West Millquarter! Build a Clinic nearby and connect Sewer Pipes.</span>
+      </div>
+
+      <!-- Interactive Tutorial Banner -->
+      <div id="tutorial-banner" class="tutorial-banner hidden">
+        <div class="tutorial-head">
+          <span id="tutorial-step-tag" class="tutorial-tag">STEP 1 OF 4</span>
+          <button id="tutorial-skip-btn" class="tutorial-skip" type="button">Skip Guide</button>
+        </div>
+        <div id="tutorial-title" class="tutorial-title">Tap the Coal Mine tool and place it on a Coal Deposit</div>
+        <div id="tutorial-body" class="tutorial-body">Coal fuels steam engines so factories can run anywhere—not just next to rivers!</div>
+      </div>
+
+      <!-- Contextual Inspector Card (bottom-left above toolbar) -->
+      <div id="inspector-card" class="inspector-card hidden">
+        <div class="inspector-head">
+          <strong id="inspector-title">West Millquarter</strong>
+          <button id="inspector-close" class="mini-close" type="button" aria-label="Close">×</button>
+        </div>
+        <div id="inspector-body" class="inspector-body"></div>
+      </div>
+
+      <!-- Bottom Construction & Reform Toolbar -->
+      <nav class="hud-bottom" aria-label="Construction Toolbar">
+        <div class="toolbar-scroll">
+          <button class="tool-btn active" data-tool="coal_mine" type="button" title="Place on Coal Deposits to mine coal (£60)">
+            <span class="tool-ico">⛏</span>
+            <span class="tool-name">Coal Mine</span>
+            <span class="tool-cost mono">£60</span>
+          </button>
+          <button class="tool-btn" data-tool="textile_mill" type="button" title="Place on land and link to coal via rail (£80)">
+            <span class="tool-ico">🏭</span>
+            <span class="tool-name">Textile Mill</span>
+            <span class="tool-cost mono">£80</span>
+          </button>
+          <button class="tool-btn" data-tool="rail" type="button" title="Click &amp; drag to lay iron rail tracks (£10)">
+            <span class="tool-ico">═</span>
+            <span class="tool-name">Rail Line</span>
+            <span class="tool-cost mono">£10</span>
+          </button>
+          <button class="tool-btn" data-tool="sewer" type="button" title="Click &amp; drag pipes from Towns to River Outfalls (£12)">
+            <span class="tool-ico">≋</span>
+            <span class="tool-name">Sewer Pipe</span>
+            <span class="tool-cost mono">£12</span>
+          </button>
+          <button class="tool-btn" data-tool="clinic" type="button" title="Place near Towns to cure Cholera &amp; boost hygiene (£70)">
+            <span class="tool-ico">✚</span>
+            <span class="tool-name">Clinic</span>
+            <span class="tool-cost mono">£70</span>
+          </button>
+          <button class="tool-btn tool-btn-reform" id="btn-reforms" type="button" title="Pass Public Health, Schooling &amp; Clean Air Reforms">
+            <span class="tool-ico">📜</span>
+            <span class="tool-name">Reforms</span>
+            <span id="reform-badge" class="tool-cost mono">0/4</span>
+          </button>
+          <button class="tool-btn tool-btn-utility" data-tool="pan" type="button" title="Inspect tiles or drag to pan map">
+            <span class="tool-ico">✋</span>
+            <span class="tool-name">Inspect</span>
+            <span class="tool-cost mono">Pan</span>
+          </button>
+          <button class="tool-btn tool-btn-utility" data-tool="bulldoze" type="button" title="Remove rail, pipe, or building (50% refund)">
+            <span class="tool-ico">✕</span>
+            <span class="tool-name">Clear</span>
+            <span class="tool-cost mono">50%</span>
+          </button>
+        </div>
+      </nav>
+    </div>
+
+    <!-- Reforms Modal -->
+    <div id="reforms-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reforms-title">
+      <div class="modal-card modal-wide">
+        <div class="modal-header">
+          <div>
+            <div class="blueprint-badge">PARLIAMENTARY &amp; CIVIC CHARTERS</div>
+            <h2 id="reforms-title" class="modal-title">Public Reforms</h2>
+          </div>
+          <button id="reforms-close" class="modal-close" type="button" aria-label="Close Reforms">×</button>
+        </div>
+        <p class="modal-intro">Invest industrial profits (£) into laws that protect workers, clean the air, and raise living standards across your rail town.</p>
+        <div id="reforms-list" class="reforms-grid"></div>
+      </div>
+    </div>
+
+    <!-- Goals & K-12 Glossary Modal -->
+    <div id="goals-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="goals-title">
+      <div class="modal-card modal-wide">
+        <div class="modal-header">
+          <div>
+            <div class="blueprint-badge">CIVIC REFORMER HANDBOOK</div>
+            <h2 id="goals-title" class="modal-title">Town Milestones &amp; Vocabulary</h2>
+          </div>
+          <button id="goals-close" class="modal-close" type="button" aria-label="Close Handbook">×</button>
+        </div>
+        <div id="goals-checklist" class="goals-checklist"></div>
+        <h3 class="section-subhead">Key History Terms</h3>
+        <div id="glossary-list" class="glossary-grid"></div>
+      </div>
+    </div>
+
+    <!-- Educational Explanation Popup -->
+    <div id="edu-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="edu-title">
+      <div class="modal-card">
+        <div class="blueprint-badge" id="edu-kicker">HISTORICAL INSIGHT</div>
+        <h2 id="edu-title" class="modal-title">Steam Power &amp; Rail</h2>
+        <p id="edu-body" class="edu-body"></p>
+        <div class="vocab-box">
+          <div class="vocab-label">KEY TERM: <strong id="edu-term">Industrialization</strong></div>
+          <p id="edu-def" class="vocab-def"></p>
+        </div>
+        <div class="history-box">
+          <div class="history-label">19TH-CENTURY REAL WORLD</div>
+          <p id="edu-history" class="history-text"></p>
+        </div>
+        <div class="modal-footer">
+          <button id="edu-continue" class="btn-primary" type="button">Got It — Continue</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Victory / Crisis End Screen Modal -->
+    <div id="end-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="end-title">
+      <div class="modal-card">
+        <div class="blueprint-badge" id="end-kicker">TOWN CHRONICLE</div>
+        <h2 id="end-title" class="modal-title">A Sunlit Rail Town!</h2>
+        <p id="end-body" class="edu-body"></p>
+        <div id="end-stats" class="end-stats"></div>
+        <div class="modal-footer end-actions">
+          <button id="end-secondary" class="btn-secondary" type="button">Keep Building</button>
+          <button id="end-primary" class="btn-primary" type="button">Play Again</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

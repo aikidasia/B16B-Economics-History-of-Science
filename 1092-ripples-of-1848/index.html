@@ -1,0 +1,1004 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Ripples of 1848 — European Historical Atlas</title>
+  <style>
+    @font-face {
+      font-family: 'AtlasSerif';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'AtlasSerif';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'AtlasUI';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment-bg: #f4ebd8;
+      --parchment-card: rgba(249, 243, 229, 0.96);
+      --parchment-border: #8c7355;
+      --ink-dark: #2a2017;
+      --ink-muted: #5c4b37;
+      --conservative: #5b4b7a;
+      --conservative-bg: rgba(91, 75, 122, 0.14);
+      --liberal: #b87a14;
+      --liberal-bg: rgba(200, 138, 30, 0.16);
+      --nationalist: #b83b30;
+      --nationalist-bg: rgba(194, 65, 54, 0.15);
+      --shadow-soft: 0 8px 24px rgba(42, 32, 23, 0.18);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #e9dec4;
+      color: var(--ink-dark);
+      font-family: 'AtlasUI', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+
+    #atlas-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      z-index: 10;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* Top HUD Bar */
+    #top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: calc(10px + var(--safe-top)) calc(14px + var(--safe-right)) 8px calc(14px + var(--safe-left));
+      background: linear-gradient(180deg, rgba(244, 235, 216, 0.96) 0%, rgba(244, 235, 216, 0.86) 85%, rgba(244, 235, 216, 0) 100%);
+      flex-wrap: wrap;
+    }
+
+    .hud-era-pill {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      background: var(--parchment-card);
+      border: 1.5px solid var(--parchment-border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      box-shadow: 0 2px 8px rgba(42, 32, 23, 0.1);
+    }
+
+    .hud-year {
+      font-family: 'AtlasSerif', Georgia, serif;
+      font-weight: 700;
+      font-size: 22px;
+      line-height: 1;
+      color: var(--ink-dark);
+    }
+
+    .hud-era-name {
+      font-size: 13px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .hud-metrics {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .metric-pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--parchment-card);
+      border: 1.5px solid rgba(140, 115, 85, 0.65);
+      border-radius: 9px;
+      padding: 5px 10px;
+      font-size: 13px;
+      line-height: 1.1;
+      box-shadow: 0 2px 6px rgba(42, 32, 23, 0.08);
+    }
+
+    .metric-pill .label {
+      color: var(--ink-muted);
+      font-size: 12px;
+    }
+
+    .metric-pill .val {
+      font-weight: 700;
+      color: var(--ink-dark);
+    }
+
+    .metric-pill.warn {
+      border-color: var(--nationalist);
+      background: #fdf0ee;
+    }
+
+    .metric-pill.good {
+      border-color: var(--liberal);
+      background: #fcf6e8;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      min-width: 40px;
+      min-height: 40px;
+      padding: 6px 11px;
+      border-radius: 9px;
+      border: 1.5px solid var(--parchment-border);
+      background: var(--parchment-card);
+      color: var(--ink-dark);
+      font-family: 'AtlasUI', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-shadow: 0 2px 6px rgba(42, 32, 23, 0.1);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: #fffaf0;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Tutorial Banner */
+    #tutorial-banner {
+      align-self: center;
+      margin: 4px 14px auto;
+      max-width: 600px;
+      background: #fff9eb;
+      border: 2px solid #b87a14;
+      border-radius: 12px;
+      padding: 10px 14px;
+      box-shadow: var(--shadow-soft);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    #tutorial-banner.visible {
+      display: flex;
+    }
+
+    .tut-badge {
+      background: #b87a14;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .tut-text {
+      font-size: 14px;
+      line-height: 1.35;
+      color: var(--ink-dark);
+      flex: 1;
+    }
+
+    .tut-skip {
+      background: transparent;
+      border: 1px solid rgba(140, 115, 85, 0.5);
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 12px;
+      color: var(--ink-muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Bottom Timeline Bar */
+    #bottom-hud {
+      padding: 8px calc(14px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(14px + var(--safe-left));
+      background: linear-gradient(0deg, rgba(244, 235, 216, 0.96) 0%, rgba(244, 235, 216, 0.88) 85%, rgba(244, 235, 216, 0) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .timeline-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .primary-btn {
+      min-height: 42px;
+      padding: 8px 15px;
+      border-radius: 9px;
+      border: 1.5px solid #6b4e2e;
+      background: #3d2d1e;
+      color: #faf3e5;
+      font-family: 'AtlasUI', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 3px 8px rgba(42, 32, 23, 0.2);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .primary-btn:hover {
+      background: #523d28;
+    }
+
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    .primary-btn.playing {
+      background: #b87a14;
+      border-color: #8a590a;
+    }
+
+    .timeline-track-wrap {
+      flex: 1;
+      min-width: 210px;
+      background: var(--parchment-card);
+      border: 1.5px solid var(--parchment-border);
+      border-radius: 10px;
+      padding: 7px 12px 6px;
+    }
+
+    .timeline-bar-bg {
+      position: relative;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(140, 115, 85, 0.25);
+      overflow: hidden;
+    }
+
+    .timeline-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--conservative), var(--liberal), var(--nationalist));
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .timeline-markers {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .timeline-markers span.active {
+      font-weight: 700;
+      color: var(--ink-dark);
+    }
+
+    .legend-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--parchment-card);
+      border: 1.5px solid rgba(140, 115, 85, 0.65);
+      border-radius: 9px;
+      padding: 6px 11px;
+      font-size: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* Region Dossier Drawer */
+    #dossier-panel {
+      position: fixed;
+      top: calc(68px + var(--safe-top));
+      right: calc(14px + var(--safe-right));
+      bottom: calc(74px + var(--safe-bottom));
+      width: 326px;
+      max-width: calc(100vw - 28px);
+      background: var(--parchment-card);
+      border: 2px solid var(--parchment-border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-soft);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 20;
+    }
+
+    #dossier-panel.open {
+      display: flex;
+    }
+
+    .dossier-header {
+      padding: 12px 14px 10px;
+      border-bottom: 1px solid rgba(140, 115, 85, 0.35);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(235, 223, 198, 0.65);
+    }
+
+    .dossier-title {
+      font-family: 'AtlasSerif', Georgia, serif;
+      font-weight: 700;
+      font-size: 20px;
+      margin: 0;
+      line-height: 1.15;
+    }
+
+    .dossier-subtitle {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .close-btn {
+      min-width: 34px;
+      min-height: 34px;
+      border-radius: 8px;
+      border: 1px solid rgba(140, 115, 85, 0.5);
+      background: rgba(255, 250, 240, 0.8);
+      color: var(--ink-dark);
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .dossier-body {
+      padding: 10px 13px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      flex: 1;
+    }
+
+    .status-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid currentColor;
+    }
+
+    .chip.target { color: #8c5a08; background: #fcf3de; }
+    .chip.reformed { color: #2b6e3f; background: #e8f5ec; }
+    .chip.crackdown { color: #5b4b7a; background: #efeaf7; }
+    .chip.agitation { color: #b83b30; background: #fceceb; }
+
+    .ideology-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: rgba(255, 252, 245, 0.75);
+      border: 1px solid rgba(140, 115, 85, 0.3);
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+
+    .bar-label {
+      width: 92px;
+      color: var(--ink-dark);
+      font-weight: 600;
+    }
+
+    .bar-track {
+      flex: 1;
+      height: 8px;
+      background: rgba(140, 115, 85, 0.2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .bar-val {
+      width: 34px;
+      text-align: right;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .mini-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .mini-stat-box {
+      background: rgba(255, 252, 245, 0.75);
+      border: 1px solid rgba(140, 115, 85, 0.3);
+      border-radius: 9px;
+      padding: 7px 9px;
+    }
+
+    .mini-stat-box .k {
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .mini-stat-box .v {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink-dark);
+    }
+
+    .dossier-section-title {
+      font-family: 'AtlasSerif', Georgia, serif;
+      font-weight: 700;
+      font-size: 14.5px;
+      color: var(--ink-dark);
+      margin: 0 0 4px;
+    }
+
+    .dossier-prose {
+      font-family: 'AtlasSerif', Georgia, serif;
+      font-size: 13.5px;
+      line-height: 1.42;
+      color: #3a2d20;
+      margin: 0;
+    }
+
+    .tool-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .tool-btn {
+      width: 100%;
+      text-align: left;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1.5px solid var(--parchment-border);
+      background: #fffdf7;
+      color: var(--ink-dark);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .tool-btn:hover:not(:disabled) {
+      border-color: #b87a14;
+      background: #fff8e6;
+    }
+
+    .tool-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .tool-btn:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+      background: #efe8d8;
+    }
+
+    .tool-btn.highlight-pulse {
+      border-color: #b87a14;
+      box-shadow: 0 0 0 3px rgba(200, 138, 30, 0.32);
+    }
+
+    .tool-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 13.5px;
+    }
+
+    .tool-cost {
+      font-size: 11.5px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(140, 115, 85, 0.18);
+      color: var(--ink-dark);
+    }
+
+    .tool-desc {
+      font-size: 12px;
+      color: var(--ink-muted);
+      line-height: 1.3;
+    }
+
+    .term-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .term-card {
+      background: rgba(235, 223, 198, 0.55);
+      border-left: 3px solid var(--parchment-border);
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-size: 12.5px;
+      line-height: 1.35;
+    }
+
+    .term-card strong {
+      color: var(--ink-dark);
+    }
+
+    /* Modal Backdrop & Cards (Title, Era Unlock, Glossary, End Summary) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(32, 24, 16, 0.48);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+      pointer-events: auto;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 540px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: #fbf5e6;
+      border: 2.5px solid #7a6144;
+      border-radius: 16px;
+      box-shadow: 0 18px 48px rgba(24, 17, 10, 0.35);
+      padding: 22px 24px;
+      color: var(--ink-dark);
+    }
+
+    .modal-eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #966312;
+      margin-bottom: 4px;
+    }
+
+    .modal-title {
+      font-family: 'AtlasSerif', Georgia, serif;
+      font-weight: 700;
+      font-size: 30px;
+      line-height: 1.15;
+      margin: 0 0 10px;
+    }
+
+    .modal-body {
+      font-family: 'AtlasSerif', Georgia, serif;
+      font-size: 15.5px;
+      line-height: 1.5;
+      color: #36291c;
+      margin: 0 0 14px;
+    }
+
+    .modal-callout {
+      background: rgba(200, 138, 30, 0.12);
+      border: 1px solid rgba(184, 122, 20, 0.45);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      line-height: 1.4;
+      margin-bottom: 16px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .summary-stat {
+      background: rgba(235, 223, 198, 0.6);
+      border: 1px solid rgba(140, 115, 85, 0.4);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .summary-stat .k { font-size: 12px; color: var(--ink-muted); }
+    .summary-stat .v { font-family: 'AtlasSerif', serif; font-size: 22px; font-weight: 700; }
+
+    /* Title Screen Overlay (over live animated atlas) */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: radial-gradient(circle at center, rgba(244, 235, 216, 0.28) 0%, rgba(42, 32, 23, 0.42) 100%);
+      z-index: 50;
+      pointer-events: auto;
+    }
+
+    #title-overlay.hidden {
+      display: none;
+    }
+
+    .title-card {
+      width: 100%;
+      max-width: 520px;
+      background: rgba(251, 245, 230, 0.94);
+      border: 2.5px solid #7a6144;
+      border-radius: 18px;
+      padding: 26px 28px;
+      text-align: center;
+      box-shadow: 0 20px 56px rgba(24, 17, 10, 0.34);
+    }
+
+    .title-crest {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #8c5a08;
+      margin-bottom: 6px;
+    }
+
+    .title-heading {
+      font-family: 'AtlasSerif', Georgia, serif;
+      font-weight: 700;
+      font-size: 40px;
+      line-height: 1.08;
+      margin: 0 0 8px;
+      color: var(--ink-dark);
+    }
+
+    .title-sub {
+      font-family: 'AtlasSerif', Georgia, serif;
+      font-size: 16px;
+      color: var(--ink-muted);
+      margin: 0 0 14px;
+      line-height: 1.4;
+    }
+
+    .title-pills {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .title-pill {
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1.5px solid currentColor;
+    }
+
+    .start-cta {
+      min-height: 48px;
+      padding: 12px 28px;
+      border-radius: 11px;
+      border: 2px solid #6b4e2e;
+      background: #3d2d1e;
+      color: #faf3e5;
+      font-family: 'AtlasSerif', Georgia, serif;
+      font-weight: 700;
+      font-size: 19px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(42, 32, 23, 0.28);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .start-cta:hover {
+      background: #553f29;
+    }
+
+    .start-cta:active {
+      transform: scale(0.97);
+    }
+
+    /* Toast notification */
+    #event-toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(82px + var(--safe-bottom));
+      transform: translateX(-50%) translateY(12px);
+      background: rgba(42, 32, 23, 0.92);
+      color: #faf3e5;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 30;
+    }
+
+    #event-toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Responsive mobile & narrow viewport adjustments */
+    @media (max-width: 920px) {
+      .hud-era-name { display: none; }
+    }
+
+    @media (max-width: 780px) {
+      .legend-bar { display: none; }
+      #top-hud { padding-top: calc(8px + var(--safe-top)); gap: 6px; }
+      .hud-year { font-size: 19px; }
+      .metric-pill { padding: 4px 8px; font-size: 12px; }
+      .metric-pill .label { font-size: 11px; }
+    }
+
+    @media (max-width: 640px) {
+      #dossier-panel {
+        top: auto;
+        left: 10px;
+        right: 10px;
+        bottom: calc(74px + var(--safe-bottom));
+        width: auto;
+        max-width: none;
+        max-height: 54dvh;
+      }
+      .title-heading { font-size: 32px; }
+      .title-card { padding: 20px 18px; }
+      .modal-title { font-size: 24px; }
+      #bottom-hud { gap: 8px; }
+      .timeline-track-wrap { min-width: 150px; padding: 5px 10px; }
+    }
+
+    @media (max-height: 440px) {
+      .hud-era-name { display: none; }
+      #top-hud { padding: 5px 12px; flex-wrap: nowrap; gap: 6px; }
+      #bottom-hud { padding: 5px 12px; }
+      .hud-year { font-size: 17px; }
+      .hud-era-pill { padding: 4px 9px; }
+      .metric-pill { padding: 4px 7px; font-size: 12px; }
+      .primary-btn { min-height: 36px; padding: 6px 11px; font-size: 13px; }
+      .icon-btn { min-width: 34px; min-height: 34px; padding: 4px 9px; font-size: 12px; }
+      #tutorial-banner { padding: 5px 10px; margin-top: 2px; gap: 8px; }
+      .tut-text { font-size: 12.5px; line-height: 1.25; }
+      #dossier-panel {
+        top: 48px;
+        bottom: 52px;
+        width: 290px;
+      }
+      .title-card { padding: 14px 18px; }
+      .title-heading { font-size: 26px; }
+      .title-sub { font-size: 13.5px; margin-bottom: 10px; }
+      .title-pills { margin-bottom: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="atlas-canvas" aria-label="Interactive 1815 to 1871 European Historical Atlas"></canvas>
+
+  <div id="ui-root">
+    <header id="top-hud" class="interactive" aria-label="Atlas status bar">
+      <div class="hud-era-pill">
+        <span class="hud-year" id="hud-year">1815</span>
+        <span class="hud-era-name" id="hud-era-name">Congress of Vienna</span>
+      </div>
+      <div class="hud-metrics">
+        <div class="metric-pill" id="metric-freedom" title="Average Political Freedom across Europe">
+          <span class="label">Freedom</span>
+          <span class="val" id="val-freedom">45%</span>
+        </div>
+        <div class="metric-pill" id="metric-economy" title="Average Economic Growth across Europe">
+          <span class="label">Economy</span>
+          <span class="val" id="val-economy">54%</span>
+        </div>
+        <div class="metric-pill good" id="metric-reform" title="Years with 4+ target capitals under Liberal or Nationalist reform">
+          <span class="label">Reform Goal</span>
+          <span class="val" id="val-reform">0/10 yrs</span>
+        </div>
+        <div class="metric-pill" id="metric-influence" title="Analyst Influence points to deploy tools">
+          <span class="label">Influence</span>
+          <span class="val" id="val-influence">4</span>
+        </div>
+      </div>
+      <div class="hud-actions">
+        <button class="icon-btn" id="btn-glossary" type="button" aria-label="Open Historical Glossary">Glossary</button>
+        <button class="icon-btn" id="btn-mute" type="button" aria-label="Toggle Audio">Sound On</button>
+      </div>
+    </header>
+
+    <div id="tutorial-banner" class="interactive" role="status" aria-live="polite">
+      <span class="tut-badge" id="tut-step-badge">Step 1 of 3</span>
+      <span class="tut-text" id="tut-step-text">Click any European region (like Paris) on the map to open its Historical Dossier.</span>
+      <button class="tut-skip" id="btn-tut-skip" type="button">Skip</button>
+    </div>
+
+    <footer id="bottom-hud" class="interactive" aria-label="Timeline controls">
+      <div class="timeline-controls">
+        <button class="primary-btn" id="btn-play" type="button">Play</button>
+        <button class="icon-btn" id="btn-step" type="button">+1 Yr</button>
+      </div>
+      <div class="timeline-track-wrap">
+        <div class="timeline-bar-bg">
+          <div class="timeline-bar-fill" id="timeline-fill"></div>
+        </div>
+        <div class="timeline-markers" id="timeline-markers">
+          <span data-yr="1815" class="active">1815</span>
+          <span data-yr="1830">1830</span>
+          <span data-yr="1848">1848</span>
+          <span data-yr="1859">1859</span>
+          <span data-yr="1871">1871</span>
+        </div>
+      </div>
+      <div class="legend-bar" aria-label="Ideology color legend">
+        <span class="legend-item"><span class="legend-dot" style="background:#5b4b7a"></span>Conservative</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#c88a1e"></span>Liberal</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#c24136"></span>Nationalist</span>
+      </div>
+    </footer>
+  </div>
+
+  <aside id="dossier-panel" class="interactive" aria-label="Region Historical Dossier">
+    <div class="dossier-header">
+      <div>
+        <h2 class="dossier-title" id="dossier-name">France</h2>
+        <div class="dossier-subtitle" id="dossier-capital">Capital: Paris</div>
+      </div>
+      <button class="close-btn" id="btn-close-dossier" type="button" aria-label="Close Dossier">×</button>
+    </div>
+    <div class="dossier-body" id="dossier-body"></div>
+  </aside>
+
+  <div id="event-toast" role="status" aria-live="polite"></div>
+
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-crest">Historical Atlas · 1815–1871</div>
+      <h1 class="title-heading">Ripples of 1848</h1>
+      <p class="title-sub">
+        After 1815, monarchies tried to freeze Europe's map—yet printing presses, railways, and constitutional ideas ignited waves of change from Paris to Vienna, Berlin, Budapest, and Rome.
+      </p>
+      <div class="title-pills">
+        <span class="title-pill" style="color:#5b4b7a;background:rgba(91,75,122,0.1)">Conservatism</span>
+        <span class="title-pill" style="color:#b87a14;background:rgba(200,138,30,0.14)">Liberalism</span>
+        <span class="title-pill" style="color:#b83b30;background:rgba(194,65,54,0.12)">Nationalism</span>
+      </div>
+      <button class="start-cta" id="btn-start" type="button">Begin Analysis</button>
+    </div>
+  </div>
+
+  <div id="popup-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="popup-title">
+    <div class="modal-card">
+      <div class="modal-eyebrow" id="popup-eyebrow">New Historical System</div>
+      <h2 class="modal-title" id="popup-title">Era Update</h2>
+      <p class="modal-body" id="popup-body"></p>
+      <div class="modal-callout" id="popup-callout"></div>
+      <div class="modal-footer">
+        <button class="primary-btn" id="btn-popup-ok" type="button">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="glossary-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="glossary-title">
+    <div class="modal-card">
+      <div class="modal-eyebrow">Student &amp; Parent Guide</div>
+      <h2 class="modal-title" id="glossary-title">19th-Century Glossary</h2>
+      <div id="glossary-list" class="term-cards" style="margin-bottom:16px;"></div>
+      <div class="modal-footer">
+        <button class="primary-btn" id="btn-glossary-close" type="button">Back to Atlas</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="summary-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+    <div class="modal-card">
+      <div class="modal-eyebrow" id="summary-eyebrow">Historical Reflection</div>
+      <h2 class="modal-title" id="summary-title">1871: A Reshaped Europe</h2>
+      <div class="summary-grid" id="summary-grid"></div>
+      <p class="modal-body" id="summary-reflection"></p>
+      <div class="modal-footer">
+        <button class="primary-btn" id="btn-restart" type="button">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

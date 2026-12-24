@@ -1,0 +1,420 @@
+import type { RegionDef, RegionId, Vec2 } from '../types';
+
+export const MAP_WIDTH = 1000;
+export const MAP_HEIGHT = 620;
+
+// Refined organic 19th-century European context coastlines
+export const CONTEXT_LANDMASSES: { name: string; polygon: Vec2[] }[] = [
+  {
+    name: 'Iberia',
+    polygon: [
+      { x: 112, y: 416 },
+      { x: 164, y: 412 },
+      { x: 214, y: 418 },
+      { x: 256, y: 428 },
+      { x: 264, y: 446 },
+      { x: 242, y: 472 },
+      { x: 226, y: 504 },
+      { x: 194, y: 526 },
+      { x: 152, y: 530 },
+      { x: 120, y: 516 },
+      { x: 106, y: 486 },
+      { x: 112, y: 454 },
+      { x: 100, y: 434 },
+    ],
+  },
+  {
+    name: 'Scandinavia',
+    polygon: [
+      { x: 416, y: 158 },
+      { x: 432, y: 112 },
+      { x: 468, y: 68 },
+      { x: 524, y: 40 },
+      { x: 576, y: 46 },
+      { x: 602, y: 74 },
+      { x: 578, y: 108 },
+      { x: 554, y: 138 },
+      { x: 530, y: 168 },
+      { x: 492, y: 192 },
+      { x: 462, y: 192 },
+      { x: 444, y: 166 },
+    ],
+  },
+  {
+    name: 'Denmark',
+    polygon: [
+      { x: 416, y: 204 },
+      { x: 440, y: 200 },
+      { x: 444, y: 230 },
+      { x: 420, y: 234 },
+      { x: 410, y: 220 },
+    ],
+  },
+  {
+    name: 'Ottoman Balkans',
+    polygon: [
+      { x: 560, y: 438 },
+      { x: 616, y: 442 },
+      { x: 678, y: 438 },
+      { x: 726, y: 452 },
+      { x: 748, y: 482 },
+      { x: 728, y: 516 },
+      { x: 696, y: 534 },
+      { x: 678, y: 572 },
+      { x: 650, y: 586 },
+      { x: 626, y: 562 },
+      { x: 604, y: 522 },
+      { x: 580, y: 486 },
+    ],
+  },
+  {
+    name: 'North Africa',
+    polygon: [
+      { x: 94, y: 566 },
+      { x: 186, y: 562 },
+      { x: 288, y: 566 },
+      { x: 394, y: 572 },
+      { x: 472, y: 584 },
+      { x: 526, y: 612 },
+      { x: 94, y: 612 },
+    ],
+  },
+];
+
+export const REGIONS: RegionDef[] = [
+  {
+    id: 'london',
+    name: 'Great Britain',
+    capital: 'London',
+    isTargetCapital: false,
+    polygons: [
+      [
+        { x: 238, y: 148 },
+        { x: 264, y: 158 },
+        { x: 274, y: 194 },
+        { x: 292, y: 224 },
+        { x: 306, y: 256 },
+        { x: 310, y: 282 },
+        { x: 292, y: 298 },
+        { x: 252, y: 304 },
+        { x: 214, y: 306 },
+        { x: 232, y: 282 },
+        { x: 222, y: 256 },
+        { x: 234, y: 232 },
+        { x: 218, y: 204 },
+        { x: 222, y: 174 },
+      ],
+      // Ireland
+      [
+        { x: 176, y: 214 },
+        { x: 202, y: 212 },
+        { x: 206, y: 242 },
+        { x: 198, y: 272 },
+        { x: 168, y: 276 },
+        { x: 154, y: 256 },
+        { x: 160, y: 230 },
+      ],
+    ],
+    capitalPos: { x: 274, y: 280 },
+    labelPos: { x: 246, y: 238 },
+    neighbors: ['paris', 'frankfurt'],
+    initial: {
+      conservative: 36,
+      liberal: 54,
+      nationalist: 10,
+      freedom: 68,
+      economy: 74,
+    },
+    summary:
+      'An industrial powerhouse with a Parliament and relatively free press. British reformers gradually expanded voting rights through laws like the 1832 Reform Act rather than sudden revolution.',
+    eraNote:
+      'Industrial railways and printed newspapers spread quickly from Britain across the English Channel.',
+    keyTerms: ['Constitutional Monarchy', 'Suffrage', 'Industrial Railways'],
+  },
+  {
+    id: 'paris',
+    name: 'France',
+    capital: 'Paris',
+    isTargetCapital: true,
+    polygons: [
+      [
+        { x: 254, y: 326 },
+        { x: 296, y: 316 },
+        { x: 340, y: 314 },
+        { x: 374, y: 336 },
+        { x: 382, y: 366 },
+        { x: 376, y: 404 },
+        { x: 366, y: 432 },
+        { x: 332, y: 444 },
+        { x: 294, y: 442 },
+        { x: 256, y: 428 },
+        { x: 244, y: 394 },
+        { x: 222, y: 368 },
+        { x: 206, y: 350 },
+        { x: 234, y: 338 },
+      ],
+    ],
+    capitalPos: { x: 300, y: 356 },
+    labelPos: { x: 296, y: 394 },
+    neighbors: ['london', 'frankfurt', 'italy'],
+    initial: {
+      conservative: 56,
+      liberal: 32,
+      nationalist: 12,
+      freedom: 48,
+      economy: 58,
+    },
+    summary:
+      'After 1815, the Bourbon monarchy returned under a limited charter. Paris remained the spark of European politics—when Parisians rose in 1830 and February 1848, ripples raced across the continent.',
+    eraNote:
+      'Target Capital: Keep Liberal or Nationalist reform thriving in Paris to inspire neighboring states.',
+    keyTerms: ['Liberalism', 'Suffrage', 'Censorship'],
+  },
+  {
+    id: 'frankfurt',
+    name: 'German Confederation',
+    capital: 'Frankfurt',
+    isTargetCapital: false,
+    polygons: [
+      [
+        { x: 344, y: 296 },
+        { x: 370, y: 266 },
+        { x: 414, y: 242 },
+        { x: 442, y: 248 },
+        { x: 454, y: 282 },
+        { x: 468, y: 322 },
+        { x: 462, y: 364 },
+        { x: 434, y: 390 },
+        { x: 394, y: 390 },
+        { x: 378, y: 364 },
+        { x: 374, y: 334 },
+        { x: 344, y: 314 },
+      ],
+    ],
+    capitalPos: { x: 414, y: 326 },
+    labelPos: { x: 408, y: 292 },
+    neighbors: ['london', 'paris', 'berlin', 'vienna', 'italy'],
+    initial: {
+      conservative: 54,
+      liberal: 24,
+      nationalist: 22,
+      freedom: 46,
+      economy: 56,
+    },
+    summary:
+      'A loose association of 39 German states created at the Congress of Vienna. In 1848, delegates met at the Frankfurt Parliament hoping to draft a constitution for a united Germany.',
+    eraNote:
+      'Central crossroads: Rail links through Frankfurt rapidly carry ideological waves between West and East.',
+    keyTerms: ['Unification', 'Liberalism', 'Nationalism'],
+  },
+  {
+    id: 'berlin',
+    name: 'Prussia',
+    capital: 'Berlin',
+    isTargetCapital: true,
+    polygons: [
+      [
+        { x: 440, y: 238 },
+        { x: 486, y: 224 },
+        { x: 538, y: 212 },
+        { x: 586, y: 214 },
+        { x: 616, y: 228 },
+        { x: 612, y: 264 },
+        { x: 598, y: 294 },
+        { x: 552, y: 308 },
+        { x: 496, y: 314 },
+        { x: 466, y: 310 },
+        { x: 452, y: 274 },
+      ],
+    ],
+    capitalPos: { x: 516, y: 264 },
+    labelPos: { x: 522, y: 238 },
+    neighbors: ['frankfurt', 'vienna', 'stpetersburg'],
+    initial: {
+      conservative: 64,
+      liberal: 18,
+      nationalist: 18,
+      freedom: 40,
+      economy: 60,
+    },
+    summary:
+      'A disciplined northern German kingdom with strong universities, growing industry, and a powerful royal army. In March 1848, citizens in Berlin demanded a written constitution and parliament.',
+    eraNote:
+      'Target Capital: Prussia plays a decisive role in both 1848 constitutional debates and 1871 German Unification.',
+    keyTerms: ['Conservatism', 'Unification', 'Industrial Railways'],
+  },
+  {
+    id: 'vienna',
+    name: 'Austrian Empire',
+    capital: 'Vienna',
+    isTargetCapital: true,
+    polygons: [
+      [
+        { x: 466, y: 314 },
+        { x: 522, y: 310 },
+        { x: 578, y: 304 },
+        { x: 606, y: 332 },
+        { x: 590, y: 368 },
+        { x: 568, y: 406 },
+        { x: 530, y: 416 },
+        { x: 486, y: 414 },
+        { x: 456, y: 392 },
+        { x: 462, y: 356 },
+      ],
+    ],
+    capitalPos: { x: 540, y: 360 },
+    labelPos: { x: 514, y: 338 },
+    neighbors: ['frankfurt', 'berlin', 'budapest', 'italy', 'stpetersburg'],
+    initial: {
+      conservative: 72,
+      liberal: 16,
+      nationalist: 12,
+      freedom: 34,
+      economy: 50,
+    },
+    summary:
+      'The diplomatic center of the Concert of Europe. Ruling a multi-ethnic empire, Vienna relied heavily on censorship—until March 1848 protests forced rapid constitutional promises.',
+    eraNote:
+      'Target Capital: Reforming Vienna weakens conservative censorship across all of Central Europe.',
+    keyTerms: ['Concert of Europe', 'Censorship', 'Conservatism'],
+  },
+  {
+    id: 'budapest',
+    name: 'Kingdom of Hungary',
+    capital: 'Budapest',
+    isTargetCapital: true,
+    polygons: [
+      [
+        { x: 586, y: 340 },
+        { x: 636, y: 332 },
+        { x: 682, y: 344 },
+        { x: 712, y: 378 },
+        { x: 704, y: 416 },
+        { x: 674, y: 438 },
+        { x: 616, y: 440 },
+        { x: 568, y: 432 },
+        { x: 568, y: 396 },
+        { x: 584, y: 366 },
+      ],
+    ],
+    capitalPos: { x: 628, y: 386 },
+    labelPos: { x: 636, y: 362 },
+    neighbors: ['vienna', 'stpetersburg', 'italy'],
+    initial: {
+      conservative: 54,
+      liberal: 18,
+      nationalist: 28,
+      freedom: 38,
+      economy: 46,
+    },
+    summary:
+      'Part of the Habsburg lands with a proud parliamentary tradition. In 1848, Hungarian reformers pushed for press freedom, an end to serfdom, and national self-rule.',
+    eraNote:
+      'Target Capital: Strong Nationalist energy here responds quickly to ripples from Vienna.',
+    keyTerms: ['Self-Determination', 'Nationalism', 'Liberalism'],
+  },
+  {
+    id: 'italy',
+    name: 'Italian States',
+    capital: 'Milan & Rome',
+    isTargetCapital: true,
+    polygons: [
+      // Classic Italian boot
+      [
+        { x: 384, y: 406 },
+        { x: 424, y: 396 },
+        { x: 466, y: 404 },
+        { x: 478, y: 428 },
+        { x: 496, y: 458 },
+        { x: 522, y: 486 },
+        { x: 544, y: 506 },
+        { x: 538, y: 520 },
+        { x: 522, y: 514 },
+        { x: 524, y: 542 },
+        { x: 506, y: 550 },
+        { x: 498, y: 524 },
+        { x: 474, y: 496 },
+        { x: 448, y: 466 },
+        { x: 422, y: 444 },
+        { x: 392, y: 436 },
+      ],
+      // Sicily
+      [
+        { x: 464, y: 548 },
+        { x: 502, y: 548 },
+        { x: 494, y: 570 },
+        { x: 460, y: 562 },
+      ],
+      // Sardinia
+      [
+        { x: 400, y: 484 },
+        { x: 420, y: 484 },
+        { x: 418, y: 526 },
+        { x: 398, y: 522 },
+      ],
+    ],
+    capitalPos: { x: 462, y: 462 },
+    labelPos: { x: 440, y: 424 },
+    neighbors: ['paris', 'frankfurt', 'vienna', 'budapest'],
+    initial: {
+      conservative: 60,
+      liberal: 18,
+      nationalist: 22,
+      freedom: 36,
+      economy: 48,
+    },
+    summary:
+      'Divided after 1815 into separate kingdoms, duchies, and Austrian-controlled northern provinces. The Risorgimento ("Resurgence") united citizens dreaming of one constitutional Italy.',
+    eraNote:
+      'Target Capital: Both Milan (north) and Rome (center) became iconic symbols of Italian Unification.',
+    keyTerms: ['Unification', 'Self-Determination', 'Nationalism'],
+  },
+  {
+    id: 'stpetersburg',
+    name: 'Russian Empire',
+    capital: 'St. Petersburg',
+    isTargetCapital: false,
+    polygons: [
+      [
+        { x: 626, y: 126 },
+        { x: 698, y: 112 },
+        { x: 784, y: 108 },
+        { x: 856, y: 120 },
+        { x: 874, y: 196 },
+        { x: 868, y: 292 },
+        { x: 854, y: 374 },
+        { x: 786, y: 406 },
+        { x: 726, y: 392 },
+        { x: 706, y: 356 },
+        { x: 668, y: 332 },
+        { x: 610, y: 316 },
+        { x: 616, y: 256 },
+        { x: 618, y: 204 },
+        { x: 638, y: 170 },
+      ],
+    ],
+    capitalPos: { x: 724, y: 184 },
+    labelPos: { x: 764, y: 258 },
+    neighbors: ['berlin', 'vienna', 'budapest'],
+    initial: {
+      conservative: 82,
+      liberal: 10,
+      nationalist: 8,
+      freedom: 24,
+      economy: 40,
+    },
+    summary:
+      'A vast conservative monarchy that acted as the strongest defender of the 1815 order, sometimes sending troops to help neighboring monarchs suppress revolutions.',
+    eraNote:
+      'Even in Russia, growing debate over modernization eventually led to major reforms like the 1861 emancipation of the serfs.',
+    keyTerms: ['Conservatism', 'Concert of Europe', 'Censorship'],
+  },
+];
+
+export const REGION_MAP: Record<RegionId, RegionDef> = REGIONS.reduce(
+  (acc, r) => {
+    acc[r.id] = r;
+    return acc;
+  },
+  {} as Record<RegionId, RegionDef>
+);
