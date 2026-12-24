@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Radiant Nucleus Lab</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #0b111e;
+      --panel-bg: rgba(13, 21, 36, 0.92);
+      --panel-border: rgba(52, 211, 153, 0.38);
+      --panel-gold: rgba(245, 185, 66, 0.45);
+      --emerald: #34d399;
+      --emerald-bright: #6ee7b7;
+      --emerald-glow: rgba(52, 211, 153, 0.35);
+      --gold: #f5b942;
+      --gold-bright: #fde68a;
+      --danger: #f87171;
+      --text-main: #edf6f9;
+      --text-muted: #9fb3c8;
+      --font-display: 'Spectral', Georgia, serif;
+      --font-body: 'VarelaRound', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      user-select: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 42%, rgba(16, 42, 48, 0.55) 0%, rgba(9, 14, 26, 0.86) 75%);
+      pointer-events: auto;
+    }
+
+    .title-card {
+      width: min(560px, 94vw);
+      background: linear-gradient(160deg, rgba(16, 26, 44, 0.94), rgba(10, 17, 30, 0.96));
+      border: 2px solid var(--panel-border);
+      border-radius: 20px;
+      padding: 28px 26px 24px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.72), 0 0 36px rgba(52, 211, 153, 0.18);
+    }
+
+    .title-badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: var(--emerald-bright);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .title-heading {
+      font-family: var(--font-display);
+      font-size: clamp(30px, 5vw, 48px);
+      line-height: 1.08;
+      margin: 0 0 10px;
+      color: #f4fff9;
+      text-shadow: 0 0 22px rgba(52, 211, 153, 0.45), 0 3px 6px rgba(0, 0, 0, 0.75);
+    }
+
+    .title-subtitle {
+      margin: 0 auto 20px;
+      max-width: 440px;
+      color: var(--text-muted);
+      font-size: clamp(14px, 2.2vw, 16px);
+      line-height: 1.5;
+    }
+
+    .title-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .pillar-chip {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(245, 185, 66, 0.28);
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-size: 13px;
+      color: var(--gold-bright);
+      line-height: 1.25;
+    }
+
+    .pillar-chip span {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .btn {
+      font-family: var(--font-body);
+      font-size: 15px;
+      font-weight: 600;
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: #6ee7b7;
+      color: #041c14;
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.42);
+      font-size: 16px;
+      padding: 12px 26px;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #34d399, #10b981);
+      box-shadow: 0 0 28px rgba(52, 211, 153, 0.6);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      border-color: #fde68a;
+      color: #1f1302;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.35);
+    }
+
+    .btn-gold:hover:not(:disabled) {
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    }
+
+    .btn-ghost {
+      background: rgba(17, 29, 49, 0.86);
+      border-color: rgba(159, 179, 200, 0.35);
+      color: var(--text-main);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      border-color: var(--emerald);
+      background: rgba(23, 41, 66, 0.95);
+    }
+
+    .btn-active {
+      background: rgba(16, 185, 129, 0.24);
+      border-color: var(--emerald-bright);
+      color: var(--emerald-bright);
+      box-shadow: 0 0 14px rgba(52, 211, 153, 0.32);
+    }
+
+    .btn-sm {
+      min-height: 40px;
+      padding: 7px 13px;
+      font-size: 14px;
+      border-radius: 10px;
+    }
+
+    /* Top HUD Bar */
+    #top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 6px 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stage-tabs {
+      display: inline-flex;
+      background: var(--panel-bg);
+      border: 1px solid rgba(159, 179, 200, 0.26);
+      border-radius: 12px;
+      padding: 3px;
+      gap: 4px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .stage-tab {
+      min-height: 38px;
+      padding: 6px 12px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-body);
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .stage-tab.active {
+      background: rgba(16, 185, 129, 0.25);
+      color: var(--emerald-bright);
+      box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.55);
+    }
+
+    .stage-tab.done::after {
+      content: ' ✓';
+      color: var(--gold);
+    }
+
+    .stage-tab:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .score-val {
+      color: var(--gold-bright);
+      font-weight: 700;
+    }
+
+    /* Stage Objective Banner */
+    #objective-strip {
+      align-self: center;
+      margin-top: 6px;
+      background: rgba(11, 19, 34, 0.88);
+      border: 1px solid rgba(245, 185, 66, 0.38);
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-size: 14px;
+      color: var(--gold-bright);
+      text-align: center;
+      max-width: min(760px, 94vw);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Bottom Dock for Stage Controls */
+    #bottom-dock {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .control-bar {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      max-width: min(980px, 98vw);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.58);
+    }
+
+    .meter-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 155px;
+    }
+
+    .meter-label {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #10b981, #34d399);
+      transition: width 0.15s ease, background 0.2s ease;
+    }
+
+    .meter-fill.warn {
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+    }
+
+    .meter-fill.danger {
+      background: linear-gradient(90deg, #ef4444, #f87171);
+    }
+
+    .stat-chip {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(159, 179, 200, 0.25);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stat-chip strong {
+      color: var(--emerald-bright);
+    }
+
+    .stat-chip.gold strong {
+      color: var(--gold-bright);
+    }
+
+    /* Slider for Stage 3 X-Ray kV */
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 210px;
+    }
+
+    .slider-wrap input[type="range"] {
+      flex: 1;
+      accent-color: #34d399;
+      height: 28px;
+      cursor: pointer;
+    }
+
+    .kv-readout {
+      min-width: 62px;
+      text-align: right;
+      font-weight: 700;
+      color: var(--emerald-bright);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Modal Backdrop & Cards (Onboarding, Concept Pop-up, Glossary, Deduction, Summary) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(6, 11, 20, 0.78);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: min(560px, 94vw);
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: linear-gradient(165deg, rgba(16, 27, 46, 0.97), rgba(10, 17, 30, 0.98));
+      border: 2px solid var(--panel-border);
+      border-radius: 18px;
+      padding: 22px 22px 18px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), 0 0 30px rgba(52, 211, 153, 0.16);
+    }
+
+    .modal-card.gold-border {
+      border-color: var(--panel-gold);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), 0 0 30px rgba(245, 185, 66, 0.2);
+    }
+
+    .modal-kicker {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--emerald-bright);
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: clamp(22px, 3.6vw, 28px);
+      margin: 0 0 10px;
+      color: #f4fff9;
+      line-height: 1.2;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.55;
+      color: #d8e6f2;
+      margin: 0 0 14px;
+    }
+
+    .modal-callout {
+      background: rgba(52, 211, 153, 0.1);
+      border-left: 3px solid var(--emerald);
+      border-radius: 0 10px 10px 0;
+      padding: 10px 12px;
+      font-size: 14px;
+      color: #c8f5e3;
+      margin-bottom: 16px;
+      line-height: 1.45;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .step-dots {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .step-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .step-dot.active {
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+    }
+
+    /* Glossary List */
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 12px 0 16px;
+    }
+
+    .glossary-item {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(52, 211, 153, 0.22);
+      border-radius: 12px;
+      padding: 11px 13px;
+    }
+
+    .glossary-term {
+      font-family: var(--font-display);
+      font-size: 17px;
+      color: var(--gold-bright);
+      margin-bottom: 3px;
+    }
+
+    .glossary-def {
+      font-size: 14px;
+      color: #d6e4f0;
+      line-height: 1.45;
+    }
+
+    /* Deduction Choice Buttons */
+    .choice-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin: 14px 0;
+    }
+
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      white-space: normal;
+      justify-content: flex-start;
+      padding: 12px 14px;
+      line-height: 1.38;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(159, 179, 200, 0.3);
+      color: var(--text-main);
+    }
+
+    .choice-btn:hover {
+      border-color: var(--gold);
+      background: rgba(245, 185, 66, 0.12);
+    }
+
+    .choice-btn.wrong {
+      border-color: var(--danger);
+      background: rgba(248, 113, 113, 0.16);
+    }
+
+    .choice-btn.correct {
+      border-color: var(--emerald-bright);
+      background: rgba(52, 211, 153, 0.2);
+    }
+
+    /* Summary Grid */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+
+    .summary-stat {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(245, 185, 66, 0.3);
+      border-radius: 12px;
+      padding: 11px;
+      text-align: center;
+    }
+
+    .summary-stat .val {
+      font-family: var(--font-display);
+      font-size: 24px;
+      color: var(--emerald-bright);
+      display: block;
+    }
+
+    .summary-stat .lbl {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Toast feedback */
+    #toast-msg {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 35;
+      background: rgba(13, 25, 42, 0.94);
+      border: 1px solid var(--emerald);
+      color: var(--emerald-bright);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    #toast-msg.visible {
+      opacity: 1;
+    }
+
+    /* Responsive adjustments for phone portrait & compact landscape */
+    @media (max-width: 700px) {
+      #ui-layer {
+        padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+      }
+      .title-card {
+        padding: 20px 16px;
+      }
+      .title-pillars {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+      .stage-tab {
+        padding: 6px 8px;
+        font-size: 12px;
+      }
+      .hud-pill {
+        padding: 5px 9px;
+        font-size: 13px;
+      }
+      #objective-strip {
+        font-size: 13px;
+        padding: 5px 12px;
+      }
+      .control-bar {
+        padding: 8px 10px;
+        gap: 7px;
+      }
+      .meter-box {
+        min-width: 130px;
+      }
+      .slider-wrap {
+        min-width: 175px;
+      }
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-height: 440px) {
+      #objective-strip {
+        margin-top: 2px;
+        padding: 4px 12px;
+        font-size: 12px;
+      }
+      .control-bar {
+        padding: 6px 10px;
+        gap: 6px;
+      }
+      .btn {
+        min-height: 40px;
+        padding: 6px 12px;
+        font-size: 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-badge">Turn-of-the-Century Science Simulation</div>
+      <h1 class="title-heading">Radiant Nucleus Lab</h1>
+      <p class="title-subtitle">
+        Step into the laboratory as Chief Pioneer. Isolate glowing elements from raw ore, probe the hidden heart of the atom, and operate a mobile X-ray ambulance.
+      </p>
+      <div class="title-pillars">
+        <div class="pillar-chip">1. Ore Separation<span>Pitchblende to Radium</span></div>
+        <div class="pillar-chip">2. Gold-Foil Beam<span>Discover the Nucleus</span></div>
+        <div class="pillar-chip">3. X-Ray Triage<span>Field Diagnostics</span></div>
+      </div>
+      <div class="btn-row">
+        <button id="btn-start-lab" class="btn btn-primary" disabled>Enter Laboratory</button>
+        <button id="btn-title-glossary" class="btn btn-ghost">Science Glossary</button>
+        <button id="btn-title-mute" class="btn btn-ghost" aria-label="Toggle Sound">Sound: On</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Gameplay HUD Layer -->
+  <div id="ui-layer" class="hidden">
+    <div>
+      <div id="top-hud">
+        <div class="hud-group interactive">
+          <div class="stage-tabs" role="tablist" aria-label="Lab Stages">
+            <button id="tab-stage-1" class="stage-tab active" data-stage="1">1. Ore Lab</button>
+            <button id="tab-stage-2" class="stage-tab" data-stage="2" disabled>2. Gold Foil</button>
+            <button id="tab-stage-3" class="stage-tab" data-stage="3" disabled>3. X-Ray Van</button>
+          </div>
+        </div>
+        <div class="hud-group interactive">
+          <div class="hud-pill">Score: <span id="hud-score" class="score-val">0</span></div>
+          <button id="btn-glossary" class="btn btn-ghost btn-sm">Glossary</button>
+          <button id="btn-help" class="btn btn-ghost btn-sm">Guide</button>
+          <button id="btn-mute" class="btn btn-ghost btn-sm" aria-label="Toggle Sound">Sound: On</button>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:center;">
+        <div id="objective-strip">Step 1: Add 3 pitchblende ore chunks to the sulfuric acid flask.</div>
+      </div>
+    </div>
+
+    <div id="bottom-dock">
+      <!-- Stage 1 Controls -->
+      <div id="controls-stage-1" class="control-bar interactive">
+        <div class="meter-box">
+          <div class="meter-label">
+            <span>Radiation</span>
+            <span id="s1-rad-label">Safe (0%)</span>
+          </div>
+          <div class="meter-track">
+            <div id="s1-rad-fill" class="meter-fill"></div>
+          </div>
+        </div>
+        <button id="btn-lead-gear" class="btn btn-ghost btn-sm">Lead Gear: Off</button>
+        <div class="meter-box">
+          <div class="meter-label">
+            <span id="s1-prog-title">Dissolve Ore</span>
+            <span id="s1-prog-val">0%</span>
+          </div>
+          <div class="meter-track">
+            <div id="s1-prog-fill" class="meter-fill"></div>
+          </div>
+        </div>
+        <button id="btn-s1-action" class="btn btn-primary btn-sm">Add Ore Chunk</button>
+        <button id="btn-s1-secondary" class="btn btn-gold btn-sm hidden">Cool &amp; Crystallize</button>
+      </div>
+
+      <!-- Stage 2 Controls -->
+      <div id="controls-stage-2" class="control-bar interactive hidden">
+        <div class="stat-chip">Straight: <strong id="s2-straight">0</strong></div>
+        <div class="stat-chip">Deflected: <strong id="s2-deflected">0</strong></div>
+        <div class="stat-chip gold">Bounce-Backs: <strong id="s2-bounce">0</strong></div>
+        <button id="btn-fire-burst" class="btn btn-gold btn-sm">Fire Burst (10x)</button>
+        <button id="btn-beam-toggle" class="btn btn-ghost btn-sm">Continuous Beam: Off</button>
+        <button id="btn-deduce" class="btn btn-primary btn-sm" disabled>Deduce Structure</button>
+      </div>
+
+      <!-- Stage 3 Controls -->
+      <div id="controls-stage-3" class="control-bar interactive hidden">
+        <div class="hud-group" id="s3-patient-tabs">
+          <button class="btn btn-ghost btn-sm" data-patient="0">Case 1</button>
+          <button class="btn btn-ghost btn-sm" data-patient="1">Case 2</button>
+          <button class="btn btn-ghost btn-sm" data-patient="2">Case 3</button>
+        </div>
+        <div class="slider-wrap">
+          <span style="font-size:13px; color:var(--text-muted);">Tube:</span>
+          <input id="s3-kv-slider" type="range" min="25" max="100" value="40" step="1" aria-label="X-Ray Tube Voltage">
+          <span id="s3-kv-val" class="kv-readout">40 kV</span>
+        </div>
+        <button id="btn-xray-scan" class="btn btn-primary btn-sm">Capture X-Ray</button>
+        <button id="btn-xray-treat" class="btn btn-gold btn-sm" disabled>Confirm &amp; Treat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-msg"></div>
+
+  <!-- Reusable Modal Container (Onboarding / Concept Pop-up / Glossary / Deduction / Stage Clear / Final Summary) -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div id="modal-card" class="modal-card"></div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

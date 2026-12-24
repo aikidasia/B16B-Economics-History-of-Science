@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Bell Jar Balance</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment: #f6edd9;
+      --parchment-deep: #e8d8b5;
+      --mahogany: #3b2216;
+      --mahogany-mid: #5a3422;
+      --ink: #2a1a10;
+      --ink-muted: #5f4533;
+      --brass: #c99738;
+      --brass-bright: #f2cf66;
+      --brass-dark: #875f18;
+      --glass-tint: rgba(206, 232, 238, 0.28);
+      --emerald: #2f6f4e;
+      --crimson: #9d3428;
+      --shadow-soft: 0 10px 28px rgba(24, 12, 6, 0.42);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #24140d;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--ink);
+    }
+
+    #game-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-root canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* Top HUD Bar */
+    .hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-plate {
+      background: linear-gradient(180deg, rgba(246, 237, 217, 0.95), rgba(232, 216, 181, 0.94));
+      border: 2px solid var(--brass-dark);
+      box-shadow: 0 4px 14px rgba(20, 10, 5, 0.45), inset 0 1px 0 rgba(255, 252, 240, 0.8);
+      border-radius: 10px;
+      padding: 7px 13px;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-exp-title {
+      font-weight: 700;
+      font-size: 16px;
+      line-height: 1.15;
+    }
+
+    .hud-exp-sub {
+      font-size: 13px;
+      color: var(--ink-muted);
+      line-height: 1.15;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .score-pill {
+      font-family: 'SpaceMono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      background: linear-gradient(180deg, #4b2b1a, #331c11);
+      color: var(--brass-bright);
+      border: 2px solid var(--brass);
+      border-radius: 9px;
+      padding: 8px 12px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+      white-space: nowrap;
+    }
+
+    .btn-brass {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 15px;
+      color: #241308;
+      background: linear-gradient(180deg, #f3d57a 0%, #cf9d3d 55%, #b17f24 100%);
+      border: 2px solid #6b4810;
+      border-radius: 9px;
+      padding: 8px 14px;
+      min-height: 44px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #5b3b0d, 0 5px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 248, 215, 0.75);
+      transition: transform 0.08s ease, filter 0.12s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .btn-brass:hover:not(:disabled) {
+      filter: brightness(1.07);
+    }
+
+    .btn-brass:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #5b3b0d, 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    .btn-brass:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-brass.glow {
+      animation: goldenPulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes goldenPulse {
+      0%, 100% { box-shadow: 0 3px 0 #5b3b0d, 0 0 14px rgba(242, 207, 102, 0.7); }
+      50% { box-shadow: 0 3px 0 #5b3b0d, 0 0 26px rgba(255, 224, 118, 0.98); }
+    }
+
+    .btn-secondary {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--parchment);
+      background: linear-gradient(180deg, #5e3926, #3e2315);
+      border: 2px solid var(--brass);
+      border-radius: 9px;
+      padding: 8px 13px;
+      min-height: 44px;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      position: relative;
+    }
+
+    .btn-secondary:hover {
+      filter: brightness(1.12);
+    }
+
+    .badge-dot {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #e5533d;
+      border: 2px solid var(--parchment);
+      display: none;
+    }
+
+    .badge-dot.visible {
+      display: block;
+    }
+
+    /* Guided Objective Ribbon */
+    .step-ribbon {
+      margin: 6px auto 0;
+      max-width: 720px;
+      width: fit-content;
+      background: rgba(45, 25, 15, 0.9);
+      border: 1.5px solid var(--brass);
+      border-radius: 10px;
+      padding: 7px 16px;
+      color: var(--parchment);
+      font-size: 15px;
+      line-height: 1.3;
+      text-align: center;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+    }
+
+    .step-ribbon strong {
+      color: var(--brass-bright);
+    }
+
+    /* Bottom Workbench Dock */
+    .dock-bottom {
+      align-self: center;
+      width: 100%;
+      max-width: 860px;
+      background: linear-gradient(180deg, rgba(64, 37, 23, 0.95), rgba(40, 22, 13, 0.97));
+      border: 2px solid var(--brass);
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: var(--shadow-soft), inset 0 1px 0 rgba(242, 207, 102, 0.35);
+      color: var(--parchment);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .dock-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .mass-readout {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-family: 'SpaceMono', monospace;
+      font-size: 14px;
+    }
+
+    .mass-chip {
+      background: rgba(20, 10, 5, 0.6);
+      border: 1px solid rgba(201, 151, 56, 0.55);
+      border-radius: 7px;
+      padding: 5px 10px;
+      color: var(--parchment);
+    }
+
+    .mass-chip.balanced {
+      background: rgba(47, 111, 78, 0.45);
+      border-color: var(--brass-bright);
+      color: var(--brass-bright);
+    }
+
+    .mass-chip.off {
+      color: #f4be7e;
+    }
+
+    .weight-rack {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .weight-btn {
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: #261407;
+      background: linear-gradient(180deg, #f3d780 0%, #c89434 65%, #9d6f1d 100%);
+      border: 1.5px solid #593a0b;
+      border-radius: 8px;
+      padding: 6px 9px;
+      min-width: 54px;
+      min-height: 40px;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #4d3108, inset 0 1px 0 rgba(255, 250, 224, 0.7);
+      transition: transform 0.06s ease;
+    }
+
+    .weight-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .weight-btn:active {
+      transform: translateY(2px);
+    }
+
+    .weight-btn.util {
+      background: linear-gradient(180deg, #6d4732, #4d2e1e);
+      color: var(--parchment);
+      border-color: var(--brass);
+      min-width: 62px;
+    }
+
+    .progress-bar-wrap {
+      flex: 1;
+      min-width: 180px;
+      height: 14px;
+      background: rgba(20, 10, 5, 0.75);
+      border: 1px solid var(--brass);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #d96b27, #f2cf66);
+      transition: width 0.08s linear;
+    }
+
+    /* Title Overlay */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: radial-gradient(circle at center, rgba(28, 15, 8, 0.35) 0%, rgba(18, 9, 4, 0.72) 100%);
+      pointer-events: auto;
+    }
+
+    .overlay-backdrop.hidden {
+      display: none;
+    }
+
+    .title-card {
+      background: linear-gradient(180deg, rgba(246, 237, 217, 0.96), rgba(231, 213, 174, 0.96));
+      border: 3px solid var(--brass-dark);
+      outline: 2px solid var(--brass-bright);
+      outline-offset: -7px;
+      border-radius: 16px;
+      padding: 28px 32px;
+      max-width: 540px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 22px 60px rgba(10, 4, 1, 0.65);
+    }
+
+    .title-eyebrow {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--brass-dark);
+      margin-bottom: 6px;
+    }
+
+    .title-heading {
+      font-size: clamp(32px, 5.2vw, 48px);
+      font-weight: 700;
+      color: var(--mahogany);
+      margin: 0 0 10px 0;
+      line-height: 1.08;
+    }
+
+    .title-desc {
+      font-size: 16px;
+      line-height: 1.45;
+      color: var(--ink-muted);
+      margin: 0 0 22px 0;
+    }
+
+    .title-btn-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    /* Concept Pop-up Modal & Journal & Nomenclature Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(20, 10, 5, 0.68);
+      pointer-events: auto;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .parchment-modal {
+      background: linear-gradient(180deg, #f8f0df 0%, #eadbbf 100%);
+      border: 3px solid var(--brass-dark);
+      outline: 1.5px solid var(--brass);
+      outline-offset: -6px;
+      border-radius: 14px;
+      padding: 22px 24px;
+      max-width: 600px;
+      width: 100%;
+      max-height: min(86dvh, 680px);
+      overflow-y: auto;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.6);
+      color: var(--ink);
+    }
+
+    .parchment-modal.wide {
+      max-width: 780px;
+    }
+
+    .modal-tag {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--brass-dark);
+      margin-bottom: 4px;
+    }
+
+    .modal-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--mahogany);
+      margin: 0 0 10px 0;
+      line-height: 1.2;
+    }
+
+    .modal-body {
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--ink);
+      margin: 0 0 14px 0;
+    }
+
+    .callout-box {
+      background: rgba(201, 151, 56, 0.16);
+      border-left: 4px solid var(--brass-dark);
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 15px;
+      line-height: 1.42;
+      margin-bottom: 16px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    /* Nomenclature Puzzle Grid */
+    .nomen-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 12px 0;
+    }
+
+    .nomen-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .nomen-col-head {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      letter-spacing: 0.08em;
+      margin-bottom: 2px;
+    }
+
+    .nomen-card {
+      text-align: left;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 15px;
+      padding: 10px 12px;
+      min-height: 48px;
+      border-radius: 9px;
+      border: 2px solid var(--brass-dark);
+      background: #fdf8ec;
+      color: var(--ink);
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .nomen-card:hover:not(:disabled) {
+      background: #fff5d6;
+    }
+
+    .nomen-card.selected {
+      border-color: #b86a14;
+      background: #fbe6ab;
+      box-shadow: 0 0 0 2px rgba(201, 151, 56, 0.55);
+    }
+
+    .nomen-card.matched {
+      border-color: var(--emerald);
+      background: rgba(47, 111, 78, 0.14);
+      color: #1f4d35;
+      cursor: default;
+    }
+
+    .nomen-card.wrong {
+      border-color: var(--crimson);
+      background: rgba(157, 52, 40, 0.14);
+    }
+
+    .nomen-card small {
+      display: block;
+      font-size: 13px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+
+    .nomen-feedback {
+      min-height: 24px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--emerald);
+      margin-top: 6px;
+    }
+
+    .nomen-feedback.error {
+      color: var(--crimson);
+    }
+
+    /* Lab Journal Tabs & Entries */
+    .tab-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      border-bottom: 2px solid rgba(135, 95, 24, 0.3);
+      padding-bottom: 8px;
+    }
+
+    .tab-btn {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 7px 14px;
+      min-height: 40px;
+      border-radius: 8px;
+      border: 1.5px solid var(--brass-dark);
+      background: rgba(255, 250, 238, 0.65);
+      color: var(--ink-muted);
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--mahogany);
+      color: var(--brass-bright);
+      border-color: var(--mahogany);
+    }
+
+    .journal-entry {
+      background: rgba(255, 252, 244, 0.78);
+      border: 1.5px solid rgba(135, 95, 24, 0.45);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+
+    .journal-entry h4 {
+      margin: 0 0 6px 0;
+      font-size: 17px;
+      color: var(--mahogany);
+    }
+
+    .ledger-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 6px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      margin: 8px 0;
+    }
+
+    .ledger-cell {
+      background: rgba(232, 216, 181, 0.6);
+      border-radius: 6px;
+      padding: 6px 8px;
+    }
+
+    .ledger-cell span {
+      display: block;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Responsive tweaks for phones & narrow editor pane */
+    @media (max-width: 720px) {
+      .hud-plate {
+        padding: 5px 9px;
+      }
+      .hud-exp-title {
+        font-size: 14px;
+      }
+      .hud-exp-sub {
+        font-size: 12px;
+      }
+      .step-ribbon {
+        font-size: 13px;
+        padding: 5px 10px;
+      }
+      .dock-bottom {
+        padding: 7px 9px;
+        gap: 6px;
+      }
+      .mass-readout {
+        font-size: 12px;
+        gap: 6px;
+      }
+      .mass-chip {
+        padding: 4px 7px;
+      }
+      .weight-btn {
+        min-width: 44px;
+        min-height: 36px;
+        font-size: 12px;
+        padding: 4px 6px;
+      }
+      .nomen-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-height: 460px) {
+      #ui-layer {
+        padding: 6px 10px;
+      }
+      .step-ribbon {
+        font-size: 13px;
+        padding: 4px 10px;
+        margin-top: 3px;
+      }
+      .dock-bottom {
+        padding: 6px 10px;
+        gap: 5px;
+      }
+      .weight-btn {
+        min-height: 34px;
+        padding: 4px 7px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <!-- Diegetic HUD & Interactive Panels -->
+  <div id="ui-layer" class="hidden">
+    <div>
+      <div class="hud-top">
+        <div class="hud-plate interactive">
+          <div>
+            <div id="hud-exp-title" class="hud-exp-title">Experiment 1: Calx of Mercury</div>
+            <div id="hud-exp-sub" class="hud-exp-sub">Step 1 of 5 • Precision Balance</div>
+          </div>
+        </div>
+        <div class="hud-actions interactive">
+          <div id="hud-score" class="score-pill">0 pts</div>
+          <button id="btn-journal" class="btn-secondary" type="button">
+            Journal
+            <span id="journal-badge" class="badge-dot"></span>
+          </button>
+          <button id="btn-mute" class="btn-secondary" type="button" aria-label="Toggle Audio">Sound: On</button>
+        </div>
+      </div>
+      <div id="step-ribbon" class="step-ribbon">
+        Place the sealed glass bell jar on the left pan to begin.
+      </div>
+    </div>
+
+    <div id="dock-bottom" class="dock-bottom interactive">
+      <!-- Populated dynamically by LabUI -->
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay" class="overlay-backdrop">
+    <div class="title-card">
+      <div class="title-eyebrow">18th-Century Precision Chemistry</div>
+      <h1 class="title-heading">Bell Jar Balance</h1>
+      <p class="title-desc">
+        Step up to the mahogany workbench as an 18th-century precision chemist. Seal metals inside glass bell jars, weigh reactions to the exact milligram, refute the "phlogiston" myth, and name the elements of modern chemistry.
+      </p>
+      <div class="title-btn-row">
+        <button id="btn-start" class="btn-brass glow" type="button">Enter Laboratory</button>
+        <button id="btn-continue" class="btn-secondary hidden" type="button">Continue Research</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Concept Pop-up Modal -->
+  <div id="concept-modal" class="modal-backdrop hidden">
+    <div class="parchment-modal">
+      <div id="concept-tag" class="modal-tag">Laboratory Guide</div>
+      <h2 id="concept-title" class="modal-title">The Phlogiston Puzzle</h2>
+      <p id="concept-body" class="modal-body"></p>
+      <div id="concept-callout" class="callout-box"></div>
+      <div class="modal-footer">
+        <button id="btn-concept-ok" class="btn-brass" type="button">Got It — Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Nomenclature Sorting Puzzle Modal -->
+  <div id="nomen-modal" class="modal-backdrop hidden">
+    <div class="parchment-modal wide">
+      <div id="nomen-tag" class="modal-tag">Chemical Nomenclature Workshop</div>
+      <h2 id="nomen-title" class="modal-title">Modernize Alchemical Names</h2>
+      <p class="modal-body" id="nomen-desc">
+        Select an old alchemical nickname on the left, then select its modern systematic chemical name on the right.
+      </p>
+      <div class="nomen-grid">
+        <div class="nomen-col">
+          <div class="nomen-col-head">Old Alchemical Nickname</div>
+          <div id="nomen-left-list" class="nomen-col"></div>
+        </div>
+        <div class="nomen-col">
+          <div class="nomen-col-head">Modern Systematic Name</div>
+          <div id="nomen-right-list" class="nomen-col"></div>
+        </div>
+      </div>
+      <div id="nomen-feedback" class="nomen-feedback"></div>
+      <div class="modal-footer">
+        <button id="btn-nomen-done" class="btn-brass glow hidden" type="button">Record in Journal &amp; Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lab Journal Modal -->
+  <div id="journal-modal" class="modal-backdrop hidden">
+    <div class="parchment-modal wide">
+      <div class="modal-tag">Chemist's Field Ledger</div>
+      <h2 class="modal-title">Laboratory Journal</h2>
+      <div class="tab-row">
+        <button id="tab-experiments" class="tab-btn active" type="button">Experiments Ledger</button>
+        <button id="tab-nomenclature" class="tab-btn" type="button">Nomenclature Lexicon</button>
+      </div>
+      <div id="journal-content"></div>
+      <div class="modal-footer">
+        <button id="btn-journal-close" class="btn-brass" type="button">Close Journal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Completion / Mastery Modal -->
+  <div id="complete-modal" class="modal-backdrop hidden">
+    <div class="parchment-modal">
+      <div class="modal-tag">Scientific Breakthrough Achieved</div>
+      <h2 class="modal-title">Modern Chemistry Established!</h2>
+      <p class="modal-body" id="complete-summary"></p>
+      <div class="callout-box" id="complete-callout">
+        <strong>Law of Conservation of Mass:</strong> In every sealed bell jar experiment, total mass stayed identical to the milligram. Burning did not release "weightless phlogiston"—the metals combined with oxygen gas from the air to form heavier oxides.
+      </div>
+      <div class="modal-footer">
+        <button id="btn-complete-journal" class="btn-secondary" type="button">Open Lab Journal</button>
+        <button id="btn-replay" class="btn-brass glow" type="button">New Laboratory Run</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

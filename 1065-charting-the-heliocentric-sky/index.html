@@ -1,0 +1,1053 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Charting the Heliocentric Sky</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --indigo-deep: #0b1122;
+      --indigo-mid: #16223e;
+      --brass-light: #f0cf85;
+      --brass-mid: #c89b44;
+      --brass-dark: #7a561e;
+      --brass-shadow: #3d2809;
+      --parchment-bg: #f3e4c3;
+      --parchment-edge: #d8be8a;
+      --ink-dark: #25190d;
+      --ink-mid: #4a3520;
+      --ink-muted: #6e5235;
+      --crimson: #8f2922;
+      --emerald: #1f6b47;
+      --teal: #1d5b73;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--indigo-deep);
+      color: var(--ink-dark);
+      font-family: 'Spectral', Georgia, serif;
+      user-select: none;
+    }
+
+    #sky-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      z-index: 1;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Shared Parchment & Brass Surfaces */
+    .parchment-surface {
+      background-color: var(--parchment-bg);
+      background-image:
+        linear-gradient(180deg, rgba(255, 249, 232, 0.72), rgba(235, 214, 172, 0.82)),
+        url('assets/backgrounds/parchment_tile.png');
+      background-size: cover;
+      background-position: center;
+      color: var(--ink-dark);
+      border: 2px solid var(--brass-mid);
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 244, 214, 0.75),
+        inset 0 0 24px rgba(122, 86, 30, 0.25),
+        0 10px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    .brass-plate {
+      background: linear-gradient(180deg, #27324e 0%, #141c31 100%);
+      color: #f7e8c6;
+      border: 1.5px solid var(--brass-mid);
+      box-shadow:
+        inset 0 1px 0 rgba(240, 207, 133, 0.35),
+        0 4px 14px rgba(0, 0, 0, 0.5);
+    }
+
+    .brass-btn {
+      pointer-events: auto;
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 15px;
+      line-height: 1.2;
+      color: #241607;
+      background: linear-gradient(180deg, #f5da98 0%, #cf9f47 55%, #a87928 100%);
+      border: 1.5px solid #593b0f;
+      border-radius: 6px;
+      padding: 9px 14px;
+      min-height: 40px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 250, 230, 0.75),
+        0 2px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+    .brass-btn:hover {
+      filter: brightness(1.07);
+    }
+    .brass-btn:active {
+      transform: translateY(1px) scale(0.985);
+    }
+    .brass-btn:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+      filter: grayscale(0.35);
+    }
+    .brass-btn.secondary {
+      color: #f6e7c4;
+      background: linear-gradient(180deg, #324163 0%, #1d2842 100%);
+      border-color: var(--brass-mid);
+      box-shadow: inset 0 1px 0 rgba(240, 207, 133, 0.25), 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+    .brass-btn.success {
+      color: #fff8e7;
+      background: linear-gradient(180deg, #2d875c 0%, #1c5f3f 100%);
+      border-color: #133f2a;
+    }
+    .brass-btn.small {
+      font-size: 13px;
+      padding: 6px 10px;
+      min-height: 36px;
+    }
+
+    /* Top Observatory Bar */
+    #top-bar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: calc(8px + var(--safe-top)) calc(14px + var(--safe-right)) 8px calc(14px + var(--safe-left));
+      background: linear-gradient(180deg, rgba(16, 23, 42, 0.96) 0%, rgba(11, 17, 34, 0.92) 100%);
+      border-bottom: 2px solid var(--brass-mid);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      flex-wrap: wrap;
+      z-index: 20;
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--brass-light);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .toolkit-pill {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: #f3deb0;
+      background: rgba(200, 155, 68, 0.18);
+      border: 1px solid rgba(200, 155, 68, 0.55);
+      border-radius: 999px;
+      padding: 3px 9px;
+      white-space: nowrap;
+    }
+
+    .chapter-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .chapter-tab {
+      pointer-events: auto;
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 6px 11px;
+      min-height: 36px;
+      border-radius: 6px;
+      border: 1px solid rgba(200, 155, 68, 0.5);
+      background: rgba(26, 37, 64, 0.85);
+      color: #d8c7a3;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.12s ease;
+    }
+    .chapter-tab:hover:not(:disabled) {
+      border-color: var(--brass-light);
+      color: #fff6df;
+    }
+    .chapter-tab.active {
+      background: linear-gradient(180deg, #edd08c 0%, #c4933b 100%);
+      color: #231507;
+      border-color: #fff0c4;
+      box-shadow: 0 0 10px rgba(240, 207, 133, 0.35);
+    }
+    .chapter-tab.completed:not(.active) {
+      border-color: #4aa87a;
+      color: #b7f0d2;
+    }
+    .chapter-tab:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .utility-cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .score-badge {
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      color: var(--brass-light);
+      background: rgba(200, 155, 68, 0.15);
+      border: 1px solid rgba(200, 155, 68, 0.55);
+      border-radius: 6px;
+      padding: 5px 10px;
+      white-space: nowrap;
+    }
+
+    /* Main Workspace Area (Viewport + Side Logbook Panel) */
+    #workspace-shell {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      flex-direction: row;
+      justify-content: flex-end;
+      pointer-events: none;
+    }
+
+    /* Viewport HUD overlays (bottom-left playback + top-left status pill) */
+    #viewport-hud {
+      flex: 1;
+      min-width: 0;
+      position: relative;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px 14px calc(12px + var(--safe-bottom)) calc(14px + var(--safe-left));
+    }
+
+    #sky-banner {
+      align-self: flex-start;
+      max-width: 520px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.35;
+      color: #f6ead0;
+      background: rgba(14, 21, 39, 0.86);
+      border: 1px solid rgba(200, 155, 68, 0.55);
+      backdrop-filter: blur(4px);
+    }
+    #sky-banner strong {
+      color: var(--brass-light);
+    }
+
+    #time-controls {
+      pointer-events: auto;
+      align-self: flex-start;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 6px 10px;
+      border-radius: 10px;
+    }
+    .time-readout {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      color: var(--brass-light);
+      padding: 0 6px;
+      white-space: nowrap;
+    }
+
+    /* Tutorial Coachmark Banner */
+    #tutorial-coach {
+      pointer-events: auto;
+      align-self: center;
+      width: min(500px, calc(100% - 16px));
+      border-radius: 10px;
+      padding: 12px 15px;
+      margin: auto 0 10px 0;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+    #tutorial-coach.visible {
+      display: flex;
+    }
+    .coach-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .coach-step {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--crimson);
+      font-weight: 700;
+    }
+    .coach-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink-dark);
+      margin: 0;
+    }
+    .coach-body {
+      font-size: 14px;
+      line-height: 1.42;
+      color: var(--ink-mid);
+      margin: 0;
+    }
+    .coach-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    /* Right Parchment Logbook Panel */
+    #logbook-panel {
+      pointer-events: auto;
+      width: 360px;
+      max-width: 44vw;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      border-left: 3px solid var(--brass-mid);
+      border-top: none;
+      border-right: none;
+      border-bottom: none;
+      transition: transform 0.2s ease, width 0.2s ease;
+      position: relative;
+      z-index: 15;
+    }
+    #logbook-panel.collapsed {
+      width: 0;
+      min-width: 0;
+      border-left: none;
+      overflow: hidden;
+    }
+
+    .logbook-header {
+      padding: 11px 14px 9px;
+      border-bottom: 1.5px solid rgba(122, 86, 30, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(200, 155, 68, 0.14);
+    }
+    .logbook-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0;
+      color: var(--ink-dark);
+    }
+    .logbook-subtitle {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin: 2px 0 0;
+    }
+
+    #logbook-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px calc(18px + var(--safe-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Cards & Controls inside Parchment Logbook */
+    .folio-card {
+      background: rgba(255, 250, 238, 0.65);
+      border: 1px solid rgba(122, 86, 30, 0.38);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .folio-card h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink-dark);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .folio-card p {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.42;
+      color: var(--ink-mid);
+    }
+
+    .objective-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .objective-item {
+      font-size: 13.5px;
+      line-height: 1.35;
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      color: var(--ink-dark);
+    }
+    .objective-item.done {
+      color: var(--emerald);
+      text-decoration: line-through;
+      opacity: 0.85;
+    }
+
+    .toggle-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .toggle-pill {
+      pointer-events: auto;
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 13.5px;
+      padding: 8px 10px;
+      min-height: 40px;
+      border-radius: 6px;
+      border: 1.5px solid rgba(122, 86, 30, 0.45);
+      background: rgba(255, 248, 230, 0.65);
+      color: var(--ink-dark);
+      cursor: pointer;
+    }
+    .toggle-pill.active {
+      background: #233254;
+      color: var(--brass-light);
+      border-color: var(--brass-mid);
+    }
+
+    /* Data Tables (Tycho's Star Table) */
+    .star-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11.5px;
+    }
+    .star-table th {
+      text-align: left;
+      padding: 5px 6px;
+      border-bottom: 1.5px solid rgba(122, 86, 30, 0.5);
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+    .star-table td {
+      padding: 5px 6px;
+      border-bottom: 1px solid rgba(122, 86, 30, 0.2);
+      color: var(--ink-dark);
+    }
+    .star-table tr.error-row td.err-val {
+      color: var(--crimson);
+      font-weight: 700;
+    }
+    .star-table tr.match-row td.err-val {
+      color: var(--emerald);
+      font-weight: 700;
+    }
+
+    /* Brass Sliders */
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-dark);
+    }
+    .slider-label span.mono {
+      font-family: 'SpaceMono', monospace;
+      color: var(--teal);
+    }
+    input[type="range"].brass-slider {
+      width: 100%;
+      accent-color: #9e6d1c;
+      height: 24px;
+      cursor: pointer;
+    }
+
+    .law-readout-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .law-box {
+      background: rgba(31, 43, 72, 0.92);
+      color: #f6e7c4;
+      border: 1px solid var(--brass-mid);
+      border-radius: 6px;
+      padding: 7px 9px;
+      text-align: center;
+    }
+    .law-box .lbl {
+      font-size: 11px;
+      color: #c9b58a;
+      display: block;
+    }
+    .law-box .val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--brass-light);
+    }
+
+    /* Sketch Strips for Jupiter & Venus */
+    .sketch-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .sketch-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #131c33;
+      color: #f6e6c2;
+      border: 1px solid var(--brass-mid);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11.5px;
+    }
+    .sketch-dots {
+      flex: 1;
+      height: 18px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .phase-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .phase-chip {
+      border: 1px solid rgba(122, 86, 30, 0.4);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 12.5px;
+      background: rgba(255, 250, 238, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .phase-chip.logged {
+      background: rgba(31, 107, 71, 0.14);
+      border-color: var(--emerald);
+      color: var(--emerald);
+      font-weight: 700;
+    }
+
+    .feedback-note {
+      font-size: 13px;
+      line-height: 1.38;
+      padding: 7px 10px;
+      border-radius: 6px;
+      background: rgba(29, 91, 115, 0.12);
+      border-left: 3px solid var(--teal);
+      color: var(--ink-dark);
+    }
+    .feedback-note.good {
+      background: rgba(31, 107, 71, 0.14);
+      border-left-color: var(--emerald);
+    }
+    .feedback-note.warn {
+      background: rgba(143, 41, 34, 0.12);
+      border-left-color: var(--crimson);
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      pointer-events: auto;
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(11, 17, 34, 0.45) 0%, rgba(7, 11, 24, 0.82) 100%);
+    }
+    #title-overlay.hidden {
+      display: none;
+    }
+    .title-folio {
+      width: min(560px, 94vw);
+      border-radius: 14px;
+      padding: 28px 30px 26px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .title-emblem {
+      width: 78px;
+      height: 78px;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 10px rgba(61, 40, 9, 0.45));
+    }
+    .title-kicker {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--crimson);
+    }
+    .title-main {
+      margin: 0;
+      font-size: clamp(28px, 5vw, 40px);
+      line-height: 1.12;
+      color: var(--ink-dark);
+    }
+    .title-desc {
+      margin: 0;
+      font-size: 15.5px;
+      line-height: 1.48;
+      color: var(--ink-mid);
+      max-width: 460px;
+    }
+    .title-cta-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 4px;
+    }
+    .title-cta-row .brass-btn {
+      font-size: 17px;
+      padding: 12px 24px;
+      min-height: 48px;
+    }
+
+    /* Modals (Concept Wizard, Glossary, Victory) */
+    .modal-backdrop {
+      pointer-events: auto;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(7, 11, 24, 0.76);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-card {
+      width: min(560px, 95vw);
+      max-height: 86dvh;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1.5px solid rgba(122, 86, 30, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(200, 155, 68, 0.16);
+    }
+    .modal-header h2 {
+      margin: 0;
+      font-size: 20px;
+      color: var(--ink-dark);
+    }
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--ink-dark);
+    }
+    .plain-words-box {
+      background: rgba(255, 250, 238, 0.8);
+      border: 1.5px solid var(--brass-mid);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .plain-words-box strong {
+      color: var(--crimson);
+      display: block;
+      font-size: 12px;
+      font-family: 'SpaceMono', monospace;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+    .real-world-box {
+      background: rgba(29, 91, 115, 0.12);
+      border-left: 3.5px solid var(--teal);
+      border-radius: 6px;
+      padding: 9px 12px;
+      font-size: 14px;
+    }
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid rgba(122, 86, 30, 0.28);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      background: rgba(200, 155, 68, 0.1);
+    }
+
+    .glossary-item {
+      border-bottom: 1px solid rgba(122, 86, 30, 0.22);
+      padding-bottom: 8px;
+    }
+    .glossary-item:last-child {
+      border-bottom: none;
+    }
+    .glossary-term {
+      font-weight: 700;
+      font-size: 15.5px;
+      color: var(--ink-dark);
+    }
+    .glossary-def {
+      font-size: 14px;
+      color: var(--ink-mid);
+      margin-top: 2px;
+    }
+
+    /* Toast Notification */
+    #toast-banner {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      z-index: 45;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff8e4;
+      background: linear-gradient(180deg, #277850 0%, #195336 100%);
+      border: 1.5px solid var(--brass-light);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      text-align: center;
+      max-width: 90vw;
+    }
+    #toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 980px) {
+      .brand-title { font-size: 15px; }
+      .toolkit-pill { display: none; }
+      #logbook-panel { width: 310px; }
+    }
+
+    @media (max-width: 760px) and (orientation: portrait) {
+      #top-bar {
+        padding: calc(6px + var(--safe-top)) 10px 6px 56px;
+        gap: 6px;
+      }
+      .brand-cluster { display: none; }
+      .chapter-tab {
+        font-size: 12.5px;
+        padding: 6px 8px;
+        min-height: 40px;
+      }
+      #workspace-shell {
+        flex-direction: column;
+      }
+      #viewport-hud {
+        flex: 1;
+        padding: 8px 10px;
+      }
+      #sky-banner {
+        font-size: 12.5px;
+        padding: 6px 10px;
+      }
+      #logbook-panel {
+        width: 100%;
+        max-width: 100%;
+        height: 44dvh;
+        border-left: none;
+        border-top: 3px solid var(--brass-mid);
+      }
+      #logbook-panel.collapsed {
+        width: 100%;
+        height: 0;
+        border-top: none;
+      }
+      .brass-btn {
+        min-height: 44px;
+      }
+    }
+
+    @media (max-height: 460px) and (orientation: landscape) {
+      #top-bar {
+        padding: 4px 10px 4px 54px;
+        gap: 6px;
+      }
+      .brand-cluster { display: none; }
+      .chapter-tab {
+        font-size: 12px;
+        padding: 4px 8px;
+        min-height: 34px;
+      }
+      #logbook-panel {
+        width: 300px;
+      }
+      .logbook-header {
+        padding: 5px 10px;
+      }
+      .logbook-title {
+        font-size: 14px;
+      }
+      .logbook-subtitle {
+        display: none;
+      }
+      #logbook-content {
+        padding: 6px 8px;
+        gap: 6px;
+      }
+      .folio-card {
+        padding: 6px 8px;
+        gap: 5px;
+      }
+      .folio-card h3 {
+        font-size: 13px;
+      }
+      .folio-card p, .objective-item, .feedback-note {
+        font-size: 11.5px;
+        line-height: 1.25;
+      }
+      .toggle-pill {
+        min-height: 32px;
+        padding: 4px 6px;
+        font-size: 11.5px;
+      }
+      .brass-btn {
+        min-height: 34px;
+        padding: 5px 10px;
+        font-size: 12.5px;
+      }
+      #sky-banner {
+        font-size: 11.5px;
+        padding: 4px 8px;
+      }
+      #tutorial-coach {
+        padding: 8px 11px;
+        gap: 4px;
+      }
+      .coach-title {
+        font-size: 14.5px;
+      }
+      .coach-body {
+        font-size: 12px;
+        line-height: 1.3;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="sky-canvas" aria-label="Interactive Renaissance Astronomy Star Chart"></canvas>
+
+  <div id="ui-root">
+    <header id="top-bar" style="display:none;">
+      <div class="brand-cluster">
+        <span class="brand-title">Charting the Heliocentric Sky</span>
+        <span class="toolkit-pill" id="toolkit-badge">Toolkit: Brass Quadrant</span>
+      </div>
+      <nav class="chapter-tabs" id="chapter-tabs" aria-label="Observatory Chapters"></nav>
+      <div class="utility-cluster">
+        <span class="score-badge" id="score-badge">★ 0</span>
+        <button class="brass-btn secondary small" id="btn-toggle-log" type="button" title="Toggle Field Logbook">Hide Log</button>
+        <button class="brass-btn secondary small" id="btn-glossary" type="button" title="Plain-Language Glossary">Glossary</button>
+        <button class="brass-btn secondary small" id="btn-mute" type="button" title="Toggle Sound">🔊</button>
+      </div>
+    </header>
+
+    <div id="workspace-shell" style="display:none;">
+      <div id="viewport-hud">
+        <div id="sky-banner"></div>
+
+        <div id="tutorial-coach" class="parchment-surface" role="region" aria-label="Interactive Tutorial">
+          <div class="coach-header">
+            <span class="coach-step" id="coach-step">Step 1 of 3</span>
+            <button class="brass-btn secondary small" id="btn-skip-tutorial" type="button">Skip Guide</button>
+          </div>
+          <h3 class="coach-title" id="coach-title"></h3>
+          <p class="coach-body" id="coach-body"></p>
+          <div class="coach-actions">
+            <span id="coach-hint" style="font-size:12.5px;color:var(--ink-muted);"></span>
+            <button class="brass-btn small" id="btn-next-tutorial" type="button">Next →</button>
+          </div>
+        </div>
+
+        <div id="time-controls" class="brass-plate">
+          <button class="brass-btn small" id="btn-play-pause" type="button">⏸ Pause</button>
+          <button class="brass-btn secondary small" id="btn-speed" type="button">1×</button>
+          <button class="brass-btn secondary small" id="btn-step-fwd" type="button" style="display:none;">+1 Night</button>
+          <span class="time-readout" id="time-readout">Day 0</span>
+        </div>
+      </div>
+
+      <aside id="logbook-panel" class="parchment-surface" aria-label="Astronomer Field Logbook">
+        <div class="logbook-header">
+          <div>
+            <h2 class="logbook-title" id="logbook-title">Field Logbook</h2>
+            <p class="logbook-subtitle" id="logbook-subtitle">Renaissance Observatory Notes</p>
+          </div>
+          <button class="brass-btn secondary small" id="btn-concept-help" type="button">Explain</button>
+        </div>
+        <div id="logbook-content"></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-folio parchment-surface">
+      <img class="title-emblem" src="assets/sprites/brass_compass_rose.png" alt="Brass Astrolabe Compass Rose">
+      <div class="title-kicker">History of Science • Interactive Orbital Sim</div>
+      <h1 class="title-main">Charting the Heliocentric Sky</h1>
+      <p class="title-desc">
+        Step into a Renaissance observatory! Compare clunky Ptolemaic epicycles against Kepler's elliptical orbits (T² = a³), sketch Jupiter's four moons through a brass telescope, and chart Venus's phases to overturn geocentrism.
+      </p>
+      <div class="title-cta-row">
+        <button class="brass-btn" id="btn-start-game" type="button">Begin Observatory</button>
+        <button class="brass-btn secondary" id="btn-continue-game" type="button" style="display:none;">Continue Journal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Concept Explanation Wizard Modal -->
+  <div id="wizard-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="wizard-title">
+    <div class="modal-card parchment-surface">
+      <div class="modal-header">
+        <h2 id="wizard-title">Concept Guide</h2>
+        <button class="brass-btn secondary small" id="btn-wizard-close" type="button">✕</button>
+      </div>
+      <div class="modal-body" id="wizard-body"></div>
+      <div class="modal-footer">
+        <button class="brass-btn" id="btn-wizard-ok" type="button">Got It — Back to Observatory</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Glossary Modal -->
+  <div id="glossary-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="glossary-title">
+    <div class="modal-card parchment-surface">
+      <div class="modal-header">
+        <h2 id="glossary-title">Astronomer's Plain-Language Glossary</h2>
+        <button class="brass-btn secondary small" id="btn-glossary-close" type="button">✕</button>
+      </div>
+      <div class="modal-body" id="glossary-body"></div>
+      <div class="modal-footer">
+        <button class="brass-btn" id="btn-glossary-ok" type="button">Close Glossary</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory Certificate Modal -->
+  <div id="victory-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+    <div class="modal-card parchment-surface">
+      <div class="modal-header">
+        <h2 id="victory-title">The Heliocentric Revolution Complete!</h2>
+        <button class="brass-btn secondary small" id="btn-victory-close" type="button">✕</button>
+      </div>
+      <div class="modal-body" id="victory-body"></div>
+      <div class="modal-footer">
+        <button class="brass-btn secondary" id="btn-restart-sim" type="button">New Observatory Run</button>
+        <button class="brass-btn" id="btn-sandbox-continue" type="button">Explore Free Sandbox</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-banner" role="status" aria-live="polite"></div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

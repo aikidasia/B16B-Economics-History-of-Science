@@ -1,0 +1,837 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Germ Theory Detective — 1854 London</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment: #f5ebd6;
+      --parchment-dark: #e6d5b3;
+      --ink: #2a1f16;
+      --ink-muted: #5a4634;
+      --brass: #b58328;
+      --brass-light: #d9aa4b;
+      --brass-dark: #7a5414;
+      --crimson: #a62b2b;
+      --crimson-light: #d64545;
+      --teal: #2d6f7a;
+      --teal-light: #4ea8b8;
+      --sage: #3d6b47;
+      --shadow: rgba(28, 19, 12, 0.34);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #231912;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--ink);
+      user-select: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay Root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top HUD Bar */
+    #top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      width: 100%;
+      padding-left: 52px; /* Leave clear safe zone for host top-left play menu */
+    }
+
+    .hud-plate {
+      background: linear-gradient(180deg, rgba(249, 241, 224, 0.96), rgba(235, 220, 190, 0.96));
+      border: 2px solid var(--brass);
+      border-radius: 10px;
+      box-shadow: 0 4px 12px var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .phase-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .phase-pill {
+      font-size: 14px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(122, 84, 20, 0.35);
+      color: var(--ink-muted);
+      background: rgba(255, 250, 240, 0.55);
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .phase-pill.active {
+      background: var(--crimson);
+      color: #fff8eb;
+      border-color: #7d1d1d;
+      box-shadow: 0 2px 6px rgba(166, 43, 43, 0.35);
+    }
+
+    .phase-pill.done {
+      background: var(--sage);
+      color: #f4fff6;
+      border-color: #284b30;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .score-badge {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .score-badge span {
+      color: var(--crimson);
+      margin-left: 4px;
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 15px;
+      border-radius: 8px;
+      border: 2px solid var(--brass-dark);
+      background: linear-gradient(180deg, #f8eed9, #e4cfa5);
+      color: var(--ink);
+      padding: 8px 14px;
+      min-height: 44px;
+      min-width: 44px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--brass-dark), 0 4px 10px rgba(0, 0, 0, 0.22);
+      transition: transform 0.1s ease, filter 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      line-height: 1.15;
+    }
+
+    .btn:hover:not(:disabled) {
+      filter: brightness(1.04);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--brass-dark);
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      filter: grayscale(0.35);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #c23939, #962222);
+      border-color: #631313;
+      color: #fff9ee;
+      box-shadow: 0 3px 0 #631313, 0 5px 14px rgba(130, 25, 25, 0.35);
+    }
+
+    .btn-teal {
+      background: linear-gradient(180deg, #3c8a98, #27626d);
+      border-color: #19424a;
+      color: #f3fcff;
+      box-shadow: 0 3px 0 #19424a, 0 5px 12px rgba(25, 66, 74, 0.3);
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 14px;
+      min-height: 40px;
+    }
+
+    /* Clickable Vocabulary Terms */
+    .vocab-term {
+      color: var(--teal);
+      font-weight: 700;
+      border-bottom: 2px dotted var(--teal);
+      cursor: pointer;
+      padding: 0 2px;
+      border-radius: 3px;
+      transition: background 0.15s ease;
+    }
+
+    .vocab-term:hover, .vocab-term:focus {
+      background: rgba(78, 168, 184, 0.18);
+      outline: none;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(35, 24, 15, 0.38) 0%, rgba(22, 15, 9, 0.72) 100%);
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      background: linear-gradient(180deg, rgba(250, 243, 227, 0.97), rgba(235, 220, 188, 0.97));
+      border: 3px solid var(--brass);
+      border-radius: 16px;
+      box-shadow: 0 18px 46px rgba(15, 10, 5, 0.55), inset 0 0 0 2px rgba(255, 250, 238, 0.6);
+      padding: 26px 28px;
+      text-align: center;
+      position: relative;
+    }
+
+    .title-eyebrow {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--crimson);
+      margin-bottom: 6px;
+    }
+
+    .title-heading {
+      font-size: clamp(32px, 5vw, 46px);
+      font-weight: 700;
+      line-height: 1.08;
+      margin: 0 0 10px;
+      color: var(--ink);
+    }
+
+    .title-subtitle {
+      font-size: 16px;
+      line-height: 1.45;
+      color: var(--ink-muted);
+      margin: 0 0 18px;
+    }
+
+    .title-badges {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .title-badge {
+      font-size: 14px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(181, 131, 40, 0.14);
+      border: 1px solid rgba(181, 131, 40, 0.45);
+      color: var(--ink);
+    }
+
+    #btn-start {
+      font-size: 19px;
+      padding: 12px 28px;
+      min-height: 52px;
+    }
+
+    /* Bottom Action Drawer */
+    #bottom-drawer {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .drawer-card {
+      background: linear-gradient(180deg, rgba(250, 243, 227, 0.96), rgba(236, 221, 190, 0.96));
+      border: 2px solid var(--brass);
+      border-radius: 12px;
+      box-shadow: 0 8px 24px var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+      padding: 12px 16px;
+      max-width: 820px;
+      width: 100%;
+    }
+
+    .drawer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .drawer-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--crimson);
+      margin: 0 0 4px;
+    }
+
+    .drawer-text {
+      font-size: 15px;
+      line-height: 1.4;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .drawer-meta {
+      font-size: 14px;
+      color: var(--ink-muted);
+      margin-top: 4px;
+      font-weight: 700;
+    }
+
+    .drawer-buttons {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Phase 3 Microscope Panel */
+    .microscope-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .focus-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .focus-slider {
+      flex: 1;
+      min-width: 160px;
+      accent-color: var(--brass);
+      height: 28px;
+      cursor: pointer;
+    }
+
+    .specimen-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .specimen-card {
+      background: #fbf5e6;
+      border: 2px solid rgba(122, 84, 20, 0.42);
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      min-height: 44px;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .specimen-card:hover:not(:disabled) {
+      border-color: var(--teal);
+      background: #fffdf7;
+      transform: translateY(-2px);
+    }
+
+    .specimen-card.wrong {
+      border-color: var(--crimson);
+      background: #fceaea;
+    }
+
+    .specimen-card.correct {
+      border-color: var(--sage);
+      background: #e9f7ec;
+    }
+
+    .specimen-card svg {
+      width: 58px;
+      height: 40px;
+    }
+
+    .specimen-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .specimen-desc {
+      font-size: 12px;
+      color: var(--ink-muted);
+      line-height: 1.2;
+    }
+
+    .postulates-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .postulate-chip {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(122, 84, 20, 0.1);
+      border: 1px solid rgba(122, 84, 20, 0.32);
+      color: var(--ink-muted);
+    }
+
+    .postulate-chip.checked {
+      background: rgba(61, 107, 71, 0.18);
+      border-color: var(--sage);
+      color: #214a2a;
+    }
+
+    /* Mentor Wizard Modal */
+    #mentor-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(24, 16, 10, 0.56);
+    }
+
+    .mentor-dialog {
+      max-width: 590px;
+      width: 100%;
+      background: linear-gradient(180deg, #faf3e3, #ebdcc0);
+      border: 3px solid var(--brass);
+      border-radius: 16px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.5);
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .mentor-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .mentor-avatar {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      border: 3px solid var(--brass);
+      background: #e8d8b7;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .mentor-speaker {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--teal);
+    }
+
+    .mentor-title {
+      font-size: 21px;
+      font-weight: 700;
+      margin: 2px 0 0;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+
+    .mentor-body {
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--ink);
+    }
+
+    .mentor-tip {
+      font-size: 14px;
+      background: rgba(45, 111, 122, 0.11);
+      border-left: 4px solid var(--teal);
+      padding: 8px 12px;
+      border-radius: 0 8px 8px 0;
+      color: var(--ink);
+    }
+
+    .mentor-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .mentor-hint-vocab {
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    /* Vocabulary Popup & Glossary Modal */
+    #vocab-popover {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(20, 14, 9, 0.52);
+    }
+
+    .vocab-card {
+      max-width: 480px;
+      width: 100%;
+      max-height: 82dvh;
+      overflow-y: auto;
+      background: #faf3e4;
+      border: 3px solid var(--teal);
+      border-radius: 14px;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.5);
+      padding: 18px 20px;
+    }
+
+    .vocab-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1.5px solid rgba(45, 111, 122, 0.25);
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+
+    .vocab-card-title {
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--teal);
+      margin: 0;
+    }
+
+    .vocab-entry {
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(122, 84, 20, 0.18);
+    }
+
+    .vocab-entry:last-child {
+      border-bottom: none;
+    }
+
+    .vocab-entry-word {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--crimson);
+    }
+
+    .vocab-entry-def {
+      font-size: 15px;
+      line-height: 1.42;
+      color: var(--ink);
+      margin-top: 2px;
+    }
+
+    /* Toast Banner */
+    #toast-banner {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 35;
+      background: rgba(42, 31, 22, 0.94);
+      color: #fff6e5;
+      border: 2px solid var(--brass-light);
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      text-align: center;
+      max-width: 90vw;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    #toast-banner.visible {
+      opacity: 1;
+    }
+
+    /* Victory Modal */
+    #victory-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(20, 14, 9, 0.66);
+    }
+
+    .victory-card {
+      max-width: 560px;
+      width: 100%;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #fcf6e8, #ead9b7);
+      border: 3px solid var(--brass);
+      border-radius: 16px;
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
+      padding: 22px 24px;
+      text-align: center;
+    }
+
+    .victory-list {
+      text-align: left;
+      background: rgba(255, 252, 245, 0.72);
+      border: 1.5px solid rgba(181, 131, 40, 0.4);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin: 14px 0 18px;
+      font-size: 15px;
+      line-height: 1.48;
+    }
+
+    .victory-list div {
+      margin-bottom: 6px;
+    }
+
+    .victory-list div:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Responsive adjustments for phone & compact editor pane */
+    @media (max-width: 760px) {
+      #top-hud {
+        padding-left: 44px;
+        gap: 6px;
+      }
+      .phase-pill {
+        font-size: 12px;
+        padding: 3px 8px;
+      }
+      .hud-plate {
+        padding: 4px 8px;
+      }
+      .drawer-card {
+        padding: 10px 12px;
+      }
+      .drawer-title {
+        font-size: 15px;
+      }
+      .drawer-text {
+        font-size: 14px;
+      }
+      .specimen-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .mentor-avatar {
+        width: 60px;
+        height: 60px;
+      }
+      .mentor-title {
+        font-size: 18px;
+      }
+      .mentor-body {
+        font-size: 15px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      .title-card {
+        padding: 14px 18px;
+      }
+      .title-badges {
+        margin-bottom: 10px;
+      }
+      .drawer-card {
+        padding: 8px 12px;
+      }
+      .specimen-card svg {
+        width: 44px;
+        height: 28px;
+      }
+      .specimen-desc {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Toast feedback banner -->
+  <div id="toast-banner" aria-live="polite"></div>
+
+  <!-- Active HUD & Phase Drawers -->
+  <div id="ui-root">
+    <header id="top-hud" class="hidden">
+      <div class="hud-plate interactive">
+        <div class="phase-pills" id="phase-pills">
+          <span class="phase-pill active" data-phase="map">1. Soho Map</span>
+          <span class="phase-pill" data-phase="flask">2. Sterile Flasks</span>
+          <span class="phase-pill" data-phase="microscope">3. Microscope</span>
+        </div>
+      </div>
+      <div class="hud-plate hud-actions interactive">
+        <div class="score-badge">Evidence:<span id="hud-score">0</span></div>
+        <button id="btn-glossary" class="btn btn-sm" type="button" title="Open Science Glossary">Glossary</button>
+        <button id="btn-mute" class="btn btn-sm" type="button" title="Toggle Audio">Sound: On</button>
+      </div>
+    </header>
+
+    <section id="bottom-drawer" class="hidden">
+      <div class="drawer-card interactive" id="drawer-content"></div>
+    </section>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay" class="interactive">
+    <div class="title-card">
+      <div class="title-eyebrow">London, August 1854 • History of Science</div>
+      <h1 class="title-heading">Germ Theory Detective</h1>
+      <p class="title-subtitle">
+        Doctors blame the cholera outbreak on "bad night air." Map the cases, test sterile glass flasks, and inspect water under brass lenses to prove how germs truly spread.
+      </p>
+      <div class="title-badges">
+        <span class="title-badge">1. 1854 Soho Map</span>
+        <span class="title-badge">2. Swan-Neck Flasks</span>
+        <span class="title-badge">3. Microscope Lab</span>
+      </div>
+      <button id="btn-start" class="btn btn-primary" type="button" disabled>Loading Lab Instruments…</button>
+    </div>
+  </div>
+
+  <!-- Senior Doctor Mentor Modal -->
+  <div id="mentor-modal" class="interactive hidden" role="dialog" aria-modal="true">
+    <div class="mentor-dialog">
+      <div class="mentor-header">
+        <img class="mentor-avatar" src="assets/sprites/mentor_doctor.png" alt="Dr. Alistair Finch">
+        <div>
+          <div class="mentor-speaker">Dr. Alistair Finch • Senior Physician</div>
+          <h2 class="mentor-title" id="mentor-title">Welcome to 1854 Soho</h2>
+        </div>
+      </div>
+      <div class="mentor-body" id="mentor-body"></div>
+      <div class="mentor-tip" id="mentor-tip"></div>
+      <div class="mentor-footer">
+        <span class="mentor-hint-vocab">Tip: Tap any <span class="vocab-term" data-term="Germ Theory">underlined term</span> for a plain-English definition.</span>
+        <button id="btn-mentor-next" class="btn btn-primary" type="button">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vocabulary / Glossary Popover -->
+  <div id="vocab-popover" class="interactive hidden" role="dialog" aria-modal="true">
+    <div class="vocab-card">
+      <div class="vocab-card-header">
+        <h3 class="vocab-card-title" id="vocab-title">Science Glossary</h3>
+        <button id="btn-vocab-close" class="btn btn-sm" type="button">Close</button>
+      </div>
+      <div id="vocab-list"></div>
+    </div>
+  </div>
+
+  <!-- Victory Certificate Modal -->
+  <div id="victory-modal" class="interactive hidden" role="dialog" aria-modal="true">
+    <div class="victory-card">
+      <div class="title-eyebrow">Royal Medical Society • Case Closed</div>
+      <h2 class="title-heading" style="font-size: 32px;">Germ Theory Proven!</h2>
+      <p class="title-subtitle" style="margin-bottom: 10px;">
+        Your careful maps, sterile flasks, and microscope sketches overturned the old Miasma myth and saved Soho!
+      </p>
+      <div class="score-badge" style="font-size: 18px;">Final Evidence Score: <span id="victory-score">0</span></div>
+      <div class="victory-list" id="victory-summary">
+        <div><strong>1. Soho Outbreak Map:</strong> Plotted 6 case clues, revealed the Broad Street cluster, and removed the pump handle to stop the spread.</div>
+        <div><strong>2. Swan-Neck Sterility Proof:</strong> Boiled broth stayed sterile in the S-curved flask until snapped open—proving microbes travel on airborne dust.</div>
+        <div><strong>3. Koch's Postulates &amp; Microscope:</strong> Cultured the water sample and identified comma-shaped <em>Vibrio cholerae</em> bacteria.</div>
+      </div>
+      <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+        <button id="btn-victory-glossary" class="btn btn-teal" type="button">Review Glossary</button>
+        <button id="btn-play-again" class="btn btn-primary" type="button">Investigate Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

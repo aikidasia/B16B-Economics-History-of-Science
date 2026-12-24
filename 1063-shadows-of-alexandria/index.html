@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Shadows of Alexandria</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --papyrus: #f7eed6;
+      --papyrus-deep: #ead9b3;
+      --papyrus-card: rgba(249, 241, 221, 0.96);
+      --ink: #2c2117;
+      --ink-muted: #5c4936;
+      --terracotta: #b84b31;
+      --terracotta-dark: #8f3520;
+      --gold: #c9922c;
+      --gold-bright: #e8b84b;
+      --azure: #22668d;
+      --azure-dark: #184a68;
+      --olive: #4c7036;
+      --border-warm: #a67c47;
+      --shadow-soft: 0 10px 28px rgba(44, 33, 23, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #e6d4b1;
+      color: var(--ink);
+      font-family: 'VarelaRound', Georgia, serif;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Full-viewport diegetic UI overlay layer */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top HUD Bar */
+    #hud-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: rgba(247, 238, 214, 0.94);
+      border: 2px solid var(--border-warm);
+      border-radius: 12px;
+      padding: 6px 12px;
+      box-shadow: 0 4px 12px rgba(44, 33, 23, 0.22);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1.2;
+    }
+
+    .hud-title {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--terracotta-dark);
+    }
+
+    .badge-strip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      border: 1.5px solid rgba(166, 124, 71, 0.55);
+      background: rgba(234, 217, 179, 0.65);
+      color: var(--ink-muted);
+      transition: all 0.2s ease;
+    }
+
+    .badge-chip.earned {
+      background: linear-gradient(135deg, #f9dc84, #e1a73b);
+      border-color: #9e6c14;
+      color: #2c1e0c;
+      font-weight: 700;
+      box-shadow: 0 2px 6px rgba(158, 108, 20, 0.35);
+    }
+
+    .btn {
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 15px;
+      line-height: 1.2;
+      padding: 10px 16px;
+      min-height: 44px;
+      border-radius: 10px;
+      border: 2px solid var(--border-warm);
+      background: var(--papyrus);
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 3px 0 rgba(112, 79, 41, 0.45);
+      transition: transform 0.1s ease, background 0.15s ease, box-shadow 0.1s ease;
+    }
+
+    .btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(112, 79, 41, 0.45);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #cf5d40 0%, #b04127 100%);
+      border-color: #7d2c19;
+      color: #fffaf0;
+      box-shadow: 0 4px 0 #702614;
+      font-weight: 700;
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(180deg, #dc694b 0%, #bd492d 100%);
+    }
+
+    .btn-azure {
+      background: linear-gradient(180deg, #2d7ba8 0%, #1f5c80 100%);
+      border-color: #143f59;
+      color: #fffaf0;
+      box-shadow: 0 4px 0 #143f59;
+      font-weight: 700;
+    }
+
+    .btn-olive {
+      background: linear-gradient(180deg, #5d8742 0%, #44662f 100%);
+      border-color: #2f4a1f;
+      color: #fffaf0;
+      box-shadow: 0 4px 0 #2f4a1f;
+      font-weight: 700;
+    }
+
+    .btn-compact {
+      min-height: 40px;
+      padding: 6px 12px;
+      font-size: 14px;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 42%, rgba(255, 248, 226, 0.22), rgba(44, 33, 23, 0.45));
+      pointer-events: auto;
+    }
+
+    .title-card {
+      max-width: 560px;
+      width: 100%;
+      background: linear-gradient(180deg, rgba(251, 244, 224, 0.96) 0%, rgba(240, 225, 191, 0.96) 100%);
+      border: 3px solid var(--border-warm);
+      border-radius: 18px;
+      padding: 28px 26px 24px;
+      text-align: center;
+      box-shadow: 0 18px 46px rgba(38, 25, 12, 0.42), inset 0 0 0 3px rgba(201, 146, 44, 0.3);
+      position: relative;
+    }
+
+    .title-crest {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 14px;
+      border-radius: 999px;
+      background: rgba(201, 146, 44, 0.18);
+      border: 1.5px solid var(--gold);
+      color: var(--terracotta-dark);
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .title-card h1 {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: clamp(32px, 5vw, 48px);
+      margin: 0 0 8px;
+      color: var(--terracotta-dark);
+      line-height: 1.08;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+    }
+
+    .title-subtitle {
+      font-size: 16px;
+      color: var(--ink-muted);
+      margin: 0 0 18px;
+      line-height: 1.45;
+    }
+
+    .title-portrait-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin: 0 auto 20px;
+      padding: 10px 14px;
+      background: rgba(255, 252, 242, 0.72);
+      border: 1.5px solid rgba(166, 124, 71, 0.45);
+      border-radius: 12px;
+      text-align: left;
+    }
+
+    .title-portrait-row img {
+      width: 64px;
+      height: 64px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .title-portrait-row p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.4;
+      color: var(--ink);
+    }
+
+    .title-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-start {
+      font-size: 18px;
+      padding: 13px 34px;
+      min-height: 50px;
+      border-radius: 12px;
+    }
+
+    /* Bottom Action / Helper Dock (for chapter-specific crisp controls) */
+    #bottom-dock {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      width: 100%;
+      pointer-events: none;
+    }
+
+    .dock-panel {
+      pointer-events: auto;
+      background: rgba(247, 238, 214, 0.95);
+      border: 2px solid var(--border-warm);
+      border-radius: 14px;
+      padding: 10px 16px;
+      box-shadow: 0 6px 20px rgba(44, 33, 23, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      max-width: 920px;
+    }
+
+    .dock-prompt {
+      font-size: 14px;
+      color: var(--ink);
+      line-height: 1.35;
+      max-width: 460px;
+    }
+
+    .dock-prompt strong {
+      color: var(--terracotta-dark);
+    }
+
+    /* Modals (Tutorial, Concept Pop-ups, Wizards, Map) */
+    #modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(34, 23, 13, 0.56);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .papyrus-modal {
+      width: 100%;
+      max-width: 580px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #fbf4e2 0%, #f1e2c1 100%);
+      border: 3px solid var(--border-warm);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 18px 48px rgba(28, 18, 9, 0.48), inset 0 0 0 2px rgba(201, 146, 44, 0.25);
+      color: var(--ink);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+      border-bottom: 2px solid rgba(166, 124, 71, 0.35);
+      padding-bottom: 12px;
+    }
+
+    .modal-portrait {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: rgba(201, 146, 44, 0.18);
+      border: 2px solid var(--gold);
+      object-fit: contain;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+
+    .modal-tag {
+      display: inline-block;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--azure-dark);
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .modal-title {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 24px;
+      line-height: 1.15;
+      margin: 0;
+      color: var(--terracotta-dark);
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.52;
+      color: var(--ink);
+    }
+
+    .modal-body p {
+      margin: 0 0 12px;
+    }
+
+    .real-world-box {
+      background: rgba(34, 102, 141, 0.1);
+      border-left: 4px solid var(--azure);
+      border-radius: 0 10px 10px 0;
+      padding: 10px 14px;
+      margin: 12px 0;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .real-world-box strong {
+      color: var(--azure-dark);
+    }
+
+    .vocab-box {
+      background: rgba(201, 146, 44, 0.14);
+      border-left: 4px solid var(--gold);
+      border-radius: 0 10px 10px 0;
+      padding: 10px 14px;
+      margin: 12px 0;
+      font-size: 14px;
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      justify-content: flex-start;
+      padding: 12px 16px;
+      background: #fffaf0;
+      border: 2px solid var(--border-warm);
+      border-radius: 10px;
+      font-size: 15px;
+      color: var(--ink);
+      cursor: pointer;
+      min-height: 46px;
+    }
+
+    .choice-btn:hover {
+      background: #fdf1d4;
+      border-color: var(--terracotta);
+    }
+
+    .feedback-banner {
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      line-height: 1.4;
+      margin-top: 10px;
+    }
+
+    .feedback-banner.ok {
+      background: rgba(76, 112, 54, 0.16);
+      border: 1.5px solid var(--olive);
+      color: #264016;
+    }
+
+    .feedback-banner.hint {
+      background: rgba(184, 75, 49, 0.14);
+      border: 1.5px solid var(--terracotta);
+      color: #702614;
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+
+    .step-dots {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .step-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(166, 124, 71, 0.35);
+    }
+
+    .step-dot.active {
+      background: var(--terracotta);
+      transform: scale(1.2);
+    }
+
+    /* Chapter Map Cards */
+    .chapter-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin: 12px 0;
+    }
+
+    .chapter-card {
+      background: #fffaf0;
+      border: 2px solid var(--border-warm);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .chapter-card:hover {
+      border-color: var(--terracotta);
+      transform: translateY(-1px);
+    }
+
+    .chapter-card.active-ch {
+      border-color: var(--azure);
+      background: #f2f8fc;
+    }
+
+    .chapter-info h3 {
+      font-family: 'Spectral', Georgia, serif;
+      margin: 0 0 3px;
+      font-size: 18px;
+      color: var(--terracotta-dark);
+    }
+
+    .chapter-info p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-muted);
+      line-height: 1.35;
+    }
+
+    .wedge-svg-wrap {
+      display: flex;
+      justify-content: center;
+      margin: 10px 0 14px;
+    }
+
+    /* Toast Notification */
+    #toast {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 35;
+      background: rgba(44, 33, 23, 0.92);
+      color: #fff8e7;
+      border: 2px solid var(--gold-bright);
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: 14px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      text-align: center;
+      max-width: 90vw;
+    }
+
+    #toast.visible {
+      opacity: 1;
+    }
+
+    @media (max-width: 720px) {
+      .hud-title {
+        font-size: 14px;
+      }
+      .badge-chip span.badge-label {
+        display: none;
+      }
+      .papyrus-modal {
+        padding: 16px 16px;
+      }
+      .modal-title {
+        font-size: 20px;
+      }
+      .dock-panel {
+        padding: 8px 12px;
+        gap: 8px;
+      }
+      .dock-prompt {
+        font-size: 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-layer">
+    <!-- Top HUD -->
+    <div id="hud-bar" class="hidden">
+      <div class="hud-group">
+        <button id="btn-map" class="btn btn-compact interactive" type="button" aria-label="Open Expedition Map">Map</button>
+        <div class="hud-pill">
+          <span id="hud-chapter-title" class="hud-title">Chapter 1: Eratosthenes' Shadow</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-pill" aria-label="Scholar Badges">
+          <div class="badge-strip">
+            <span id="badge-earth_measurer" class="badge-chip" title="Earth Measurer Badge">☀ <span class="badge-label">Earth</span></span>
+            <span id="badge-crown_detective" class="badge-chip" title="Crown Detective Badge">♛ <span class="badge-label">Crown</span></span>
+            <span id="badge-master_librarian" class="badge-chip" title="Master Librarian Badge">📜 <span class="badge-label">Library</span></span>
+          </div>
+        </div>
+        <button id="btn-help" class="btn btn-compact interactive" type="button" aria-label="Concept Guide">Guide</button>
+        <button id="btn-mute" class="btn btn-compact interactive" type="button" aria-label="Toggle Sound">🔊</button>
+      </div>
+    </div>
+
+    <!-- Bottom Interactive Dock -->
+    <div id="bottom-dock" class="hidden">
+      <div id="dock-panel" class="dock-panel"></div>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-crest">Ancient Alexandria &amp; Syene • 240 BCE</div>
+      <h1>Shadows of Alexandria</h1>
+      <p class="title-subtitle">Measure the world with sticks, shadows, water, and papyrus scrolls.</p>
+      <div class="title-portrait-row">
+        <img src="assets/sprites/philosopher.png" alt="Classical Natural Philosopher">
+        <p>Step into the sandals of an ancient natural philosopher! Measure noon shadows to calculate Earth's size, test a royal crown in Archimedes' bath, and catalog scrolls in the Great Library.</p>
+      </div>
+      <div class="title-actions">
+        <button id="btn-start" class="btn btn-primary btn-start" type="button" disabled>Loading Studio...</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Educational / Wizard / Map Modal -->
+  <div id="modal-backdrop" class="hidden" role="dialog" aria-modal="true">
+    <div id="modal-content" class="papyrus-modal"></div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

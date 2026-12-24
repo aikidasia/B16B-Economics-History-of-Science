@@ -1,0 +1,923 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Universal Gravity Forge</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --navy-deep: #080f24;
+      --navy-panel: rgba(13, 23, 48, 0.90);
+      --navy-glass: rgba(15, 27, 56, 0.82);
+      --parchment: #f4e8c1;
+      --parchment-dim: #cbbd94;
+      --brass: #e6b85c;
+      --brass-bright: #ffd97d;
+      --brass-dark: #8c6628;
+      --cyan-glow: #5eead4;
+      --violet-glow: #c084fc;
+      --amber-glow: #fbbf24;
+      --danger-glow: #fb7185;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--navy-deep);
+      color: var(--parchment);
+      font-family: 'Spectral', Georgia, serif;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+    }
+
+    /* Overlay root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(12px + var(--safe-top)) calc(14px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(14px + var(--safe-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Ornamental Brass Button */
+    .btn {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.03em;
+      color: var(--parchment);
+      background: linear-gradient(180deg, rgba(35, 53, 94, 0.94), rgba(16, 28, 56, 0.96));
+      border: 1.5px solid var(--brass);
+      border-radius: 8px;
+      padding: 8px 14px;
+      min-height: 44px;
+      min-width: 44px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 224, 150, 0.25);
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:hover, .btn:focus-visible {
+      border-color: var(--brass-bright);
+      background: linear-gradient(180deg, rgba(48, 71, 122, 0.96), rgba(24, 40, 78, 0.98));
+      outline: none;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-primary {
+      color: #161006;
+      background: linear-gradient(180deg, #ffe08a, #d89e38);
+      border-color: #fff0be;
+      box-shadow: 0 4px 16px rgba(230, 184, 92, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      text-shadow: 0 1px 0 rgba(255, 240, 200, 0.5);
+    }
+
+    .btn-primary:hover, .btn-primary:focus-visible {
+      background: linear-gradient(180deg, #ffeaab, #e5ae48);
+      border-color: #ffffff;
+    }
+
+    .btn-active {
+      color: #161006;
+      background: linear-gradient(180deg, #f6d57a, #cc9532);
+      border-color: #fff2c7;
+    }
+
+    .btn-sm {
+      min-height: 38px;
+      min-width: 38px;
+      padding: 6px 11px;
+      font-size: 14px;
+    }
+
+    .tutorial-highlight {
+      position: relative;
+      z-index: 25;
+      box-shadow: 0 0 0 3px #5eead4, 0 0 18px rgba(94, 234, 212, 0.85) !important;
+      animation: pulse-ring 1.3s ease-in-out infinite;
+    }
+
+    @keyframes pulse-ring {
+      0%, 100% { box-shadow: 0 0 0 3px #5eead4, 0 0 16px rgba(94, 234, 212, 0.85); }
+      50% { box-shadow: 0 0 0 6px rgba(94, 234, 212, 0.55), 0 0 26px rgba(94, 234, 212, 1); }
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(8, 15, 36, 0.25) 0%, rgba(8, 15, 36, 0.78) 78%);
+      pointer-events: auto;
+    }
+
+    .title-card {
+      max-width: 540px;
+      width: 100%;
+      text-align: center;
+      background: linear-gradient(180deg, rgba(14, 25, 54, 0.92), rgba(9, 17, 38, 0.94));
+      border: 2px solid var(--brass);
+      border-radius: 14px;
+      padding: 28px 26px 24px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(244, 232, 193, 0.14);
+    }
+
+    .title-eyebrow {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.22em;
+      color: var(--cyan-glow);
+      margin-bottom: 8px;
+    }
+
+    .title-heading {
+      font-size: clamp(30px, 5vw, 44px);
+      line-height: 1.08;
+      margin: 0 0 10px;
+      color: var(--parchment);
+      text-shadow: 0 3px 12px rgba(0, 0, 0, 0.7);
+    }
+
+    .title-formula {
+      display: inline-block;
+      font-family: 'Spectral', Georgia, serif;
+      font-style: italic;
+      font-size: 17px;
+      color: var(--brass-bright);
+      background: rgba(230, 184, 92, 0.12);
+      border: 1px solid rgba(230, 184, 92, 0.38);
+      border-radius: 999px;
+      padding: 3px 16px;
+      margin-bottom: 14px;
+    }
+
+    .title-desc {
+      font-size: 16px;
+      line-height: 1.48;
+      color: var(--parchment-dim);
+      margin: 0 0 22px;
+    }
+
+    .title-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    #btn-start {
+      font-size: 18px;
+      padding: 12px 28px;
+      min-height: 50px;
+    }
+
+    /* Top HUD Bar */
+    #top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: var(--navy-panel);
+      border: 1px solid rgba(230, 184, 92, 0.55);
+      border-radius: 8px;
+      padding: 6px 12px;
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--parchment);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    .hud-pill strong {
+      color: var(--brass-bright);
+      font-weight: 700;
+    }
+
+    /* Tutorial Banner */
+    #tutorial-banner {
+      align-self: center;
+      max-width: 680px;
+      width: fit-content;
+      margin-top: 6px;
+      background: linear-gradient(180deg, rgba(17, 34, 68, 0.94), rgba(10, 22, 46, 0.95));
+      border: 1.5px solid var(--cyan-glow);
+      border-radius: 10px;
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    .tut-step-tag {
+      background: rgba(94, 234, 212, 0.16);
+      border: 1px solid var(--cyan-glow);
+      color: var(--cyan-glow);
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .tut-text {
+      font-size: 14.5px;
+      line-height: 1.35;
+      color: var(--parchment);
+      flex: 1;
+    }
+
+    /* Bottom Control Dock */
+    #bottom-dock {
+      width: 100%;
+      max-width: 920px;
+      align-self: center;
+      background: var(--navy-panel);
+      border: 1.5px solid rgba(230, 184, 92, 0.65);
+      border-radius: 12px;
+      padding: 10px 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 224, 150, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .telemetry-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid rgba(230, 184, 92, 0.22);
+      padding-bottom: 7px;
+      font-size: 14px;
+    }
+
+    .telemetry-items {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .tele-item {
+      color: var(--parchment-dim);
+      font-size: 13.5px;
+    }
+
+    .tele-item span {
+      color: var(--parchment);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .state-badge {
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--brass);
+      background: rgba(230, 184, 92, 0.14);
+      color: var(--brass-bright);
+      white-space: nowrap;
+    }
+
+    .state-badge.state-circular {
+      border-color: var(--cyan-glow);
+      background: rgba(94, 234, 212, 0.16);
+      color: var(--cyan-glow);
+    }
+
+    .state-badge.state-elliptical {
+      border-color: var(--violet-glow);
+      background: rgba(192, 132, 252, 0.18);
+      color: #e9d5ff;
+    }
+
+    .state-badge.state-escape {
+      border-color: #86efac;
+      background: rgba(134, 239, 172, 0.18);
+      color: #bbf7d0;
+    }
+
+    .state-badge.state-suborbital {
+      border-color: var(--amber-glow);
+      background: rgba(251, 191, 36, 0.16);
+      color: #fde68a;
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .slider-block {
+      flex: 1 1 230px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 14px;
+      color: var(--parchment-dim);
+    }
+
+    .slider-header strong {
+      color: var(--brass-bright);
+      font-variant-numeric: tabular-nums;
+      font-size: 15px;
+    }
+
+    .slider-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(251, 191, 36, 0.45) 0%, rgba(94, 234, 212, 0.65) 49%, rgba(192, 132, 252, 0.65) 65%, rgba(134, 239, 172, 0.75) 100%);
+      border: 1px solid rgba(230, 184, 92, 0.5);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff4cf, #d89b32);
+      border: 2px solid #0b132b;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff4cf, #d89b32);
+      border: 2px solid #0b132b;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+      cursor: pointer;
+    }
+
+    .velocity-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--parchment-dim);
+      padding: 0 46px;
+    }
+
+    .action-buttons {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Explanation Pop-up Dialogue */
+    #dialogue-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background: rgba(6, 11, 26, 0.62);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      pointer-events: auto;
+    }
+
+    .dialogue-card {
+      max-width: 580px;
+      width: 100%;
+      background: linear-gradient(180deg, rgba(16, 28, 58, 0.97), rgba(10, 19, 41, 0.98));
+      border: 2px solid var(--brass);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 20px 54px rgba(0, 0, 0, 0.75);
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    .dialogue-portrait {
+      width: 84px;
+      height: 84px;
+      border-radius: 10px;
+      border: 1.5px solid var(--brass);
+      background: rgba(8, 15, 36, 0.8);
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .dialogue-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .dialogue-tag {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--cyan-glow);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .dialogue-title {
+      margin: 0 0 8px;
+      font-size: 22px;
+      color: var(--brass-bright);
+      line-height: 1.2;
+    }
+
+    .dialogue-text {
+      margin: 0 0 12px;
+      font-size: 15.5px;
+      line-height: 1.48;
+      color: var(--parchment);
+    }
+
+    .dialogue-term {
+      background: rgba(94, 234, 212, 0.10);
+      border-left: 3px solid var(--cyan-glow);
+      padding: 8px 11px;
+      border-radius: 0 6px 6px 0;
+      font-size: 14px;
+      line-height: 1.4;
+      color: #d8f8f2;
+      margin-bottom: 14px;
+    }
+
+    .dialogue-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* Journal & Glossary Modal */
+    #journal-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      background: rgba(6, 11, 26, 0.76);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .journal-sheet {
+      max-width: 740px;
+      width: 100%;
+      max-height: 84dvh;
+      background: linear-gradient(180deg, #162344, #0d1730);
+      border: 2px solid var(--brass);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+    }
+
+    .journal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(230, 184, 92, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .journal-header h2 {
+      margin: 0;
+      font-size: 22px;
+      color: var(--brass-bright);
+    }
+
+    .journal-tabs {
+      display: flex;
+      gap: 8px;
+    }
+
+    .journal-content {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .entry-card {
+      background: rgba(244, 232, 193, 0.06);
+      border: 1px solid rgba(230, 184, 92, 0.35);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .entry-card.locked {
+      opacity: 0.62;
+      border-style: dashed;
+    }
+
+    .entry-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .entry-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--brass-bright);
+      margin: 0;
+    }
+
+    .entry-date {
+      font-size: 12.5px;
+      color: var(--cyan-glow);
+      font-style: italic;
+    }
+
+    .entry-body {
+      margin: 0 0 8px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--parchment);
+    }
+
+    .entry-math {
+      background: rgba(8, 15, 36, 0.65);
+      border: 1px solid rgba(230, 184, 92, 0.3);
+      border-radius: 6px;
+      padding: 7px 11px;
+      font-size: 14px;
+      color: #fde68a;
+    }
+
+    /* Prism Bench Dock */
+    .prism-meter {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--parchment-dim);
+    }
+
+    .meter-bar {
+      width: 110px;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      border: 1px solid rgba(230, 184, 92, 0.4);
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ef4444, #f59e0b, #eab308, #22c55e, #3b82f6, #a855f7);
+      transition: width 0.12s ease;
+    }
+
+    /* Responsive tweaks for phone portrait & landscape */
+    @media (max-width: 720px) {
+      #ui-root {
+        padding: calc(8px + var(--safe-top)) calc(8px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(8px + var(--safe-left));
+      }
+      #top-bar {
+        padding-left: 44px; /* Clear top-left host Play menu on phones */
+      }
+      .btn {
+        font-size: 14px;
+        padding: 6px 10px;
+      }
+      .hud-pill {
+        font-size: 13px;
+        padding: 5px 9px;
+      }
+      #bottom-dock {
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .velocity-ticks {
+        display: none;
+      }
+      .dialogue-card {
+        flex-direction: column;
+        align-items: center;
+        text-align: left;
+      }
+      .dialogue-portrait {
+        width: 72px;
+        height: 72px;
+      }
+    }
+
+    @media (max-height: 440px) {
+      #top-bar {
+        padding-left: 44px;
+      }
+      #tutorial-banner {
+        padding: 5px 10px;
+        margin-top: 2px;
+      }
+      .tut-text {
+        font-size: 13px;
+      }
+      #bottom-dock {
+        padding: 6px 10px;
+        gap: 4px;
+      }
+      .telemetry-strip {
+        padding-bottom: 4px;
+      }
+      .velocity-ticks {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Top HUD Bar -->
+    <div id="top-bar" class="hidden">
+      <div class="hud-group interactive">
+        <button id="tab-cannon" class="btn btn-sm btn-active" type="button">Cannon Lab</button>
+        <button id="tab-prism" class="btn btn-sm" type="button">Prism Lab</button>
+      </div>
+      <div class="hud-group interactive">
+        <div class="hud-pill" aria-label="Discovery Score">
+          Score: <strong id="hud-score">0</strong>
+        </div>
+        <button id="btn-journal" class="btn btn-sm" type="button">Journal (0/5)</button>
+        <button id="btn-mute" class="btn btn-sm" type="button" aria-label="Toggle Sound">Sound: On</button>
+      </div>
+    </div>
+
+    <!-- Guided Tutorial Banner -->
+    <div id="tutorial-banner" class="hidden interactive">
+      <span id="tut-step-tag" class="tut-step-tag">Step 1/5</span>
+      <span id="tut-text" class="tut-text">Fire the mountaintop cannon to watch gravity curve the cannonball back to Earth.</span>
+      <button id="btn-skip-tut" class="btn btn-sm" type="button">Skip Guide</button>
+    </div>
+
+    <!-- Spacer to keep center open for Earth & Orbit -->
+    <div style="flex: 1;"></div>
+
+    <!-- Bottom Control Dock -->
+    <div id="bottom-dock" class="hidden interactive">
+      <!-- Cannon Controls Panel -->
+      <div id="panel-cannon">
+        <div class="telemetry-strip">
+          <div class="telemetry-items">
+            <div class="tele-item">Speed: <span id="tele-speed">0.0 km/s</span></div>
+            <div class="tele-item">Altitude: <span id="tele-alt">0 km</span></div>
+            <div class="tele-item">Gravity (F ∝ 1/r²): <span id="tele-grav">1.00 g</span></div>
+            <div class="tele-item">Orbits: <span id="tele-orbits">0</span></div>
+          </div>
+          <span id="tele-state" class="state-badge">Ready to Fire</span>
+        </div>
+
+        <div class="controls-row">
+          <div class="slider-block" id="wrap-velocity">
+            <div class="slider-header">
+              <label for="slider-velocity">Launch Velocity</label>
+              <strong id="val-velocity">4.5 km/s</strong>
+            </div>
+            <div class="slider-controls">
+              <button id="btn-vel-down" class="btn btn-sm" type="button" aria-label="Decrease velocity">−</button>
+              <input id="slider-velocity" type="range" min="2.0" max="14.0" step="0.1" value="4.5">
+              <button id="btn-vel-up" class="btn btn-sm" type="button" aria-label="Increase velocity">+</button>
+            </div>
+            <div class="velocity-ticks">
+              <span>2.0 Fall</span>
+              <span>7.9 Circular</span>
+              <span>9.5 Elliptical</span>
+              <span>11.2+ Escape</span>
+            </div>
+          </div>
+
+          <div class="slider-block" style="flex: 0.65 1 155px;" id="wrap-angle">
+            <div class="slider-header">
+              <label for="slider-angle">Barrel Angle</label>
+              <strong id="val-angle">0°</strong>
+            </div>
+            <div class="slider-controls">
+              <button id="btn-ang-down" class="btn btn-sm" type="button" aria-label="Lower angle">−</button>
+              <input id="slider-angle" type="range" min="-5" max="20" step="1" value="0">
+              <button id="btn-ang-up" class="btn btn-sm" type="button" aria-label="Raise angle">+</button>
+            </div>
+          </div>
+
+          <div class="action-buttons">
+            <button id="btn-fire" class="btn btn-primary" type="button">Fire Cannon</button>
+            <button id="btn-wind" class="btn btn-sm" type="button">Wind: On</button>
+            <button id="btn-clear" class="btn btn-sm" type="button">Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Prism Lab Controls Panel -->
+      <div id="panel-prism" class="hidden">
+        <div class="telemetry-strip">
+          <div class="telemetry-items">
+            <div class="prism-meter">
+              <span>Spectrum Split:</span>
+              <div class="meter-bar"><div id="meter-split" class="meter-fill"></div></div>
+            </div>
+            <div class="prism-meter">
+              <span>White Light Recombined:</span>
+              <div class="meter-bar"><div id="meter-recombine" class="meter-fill"></div></div>
+            </div>
+          </div>
+          <span id="prism-status" class="state-badge">Rotate Prisms</span>
+        </div>
+
+        <div class="controls-row">
+          <div class="slider-block" id="wrap-prism1">
+            <div class="slider-header">
+              <label for="slider-prism1">Prism 1 (Split Sunlight)</label>
+              <strong id="val-prism1">0°</strong>
+            </div>
+            <div class="slider-controls">
+              <button id="btn-p1-down" class="btn btn-sm" type="button" aria-label="Rotate Prism 1 left">−</button>
+              <input id="slider-prism1" type="range" min="-45" max="45" step="1" value="0">
+              <button id="btn-p1-up" class="btn btn-sm" type="button" aria-label="Rotate Prism 1 right">+</button>
+            </div>
+          </div>
+
+          <div class="slider-block" id="wrap-prism2">
+            <div class="slider-header">
+              <label for="slider-prism2">Prism 2 (Recombine Beam)</label>
+              <strong id="val-prism2">0°</strong>
+            </div>
+            <div class="slider-controls">
+              <button id="btn-p2-down" class="btn btn-sm" type="button" aria-label="Rotate Prism 2 left">−</button>
+              <input id="slider-prism2" type="range" min="-45" max="45" step="1" value="0">
+              <button id="btn-p2-up" class="btn btn-sm" type="button" aria-label="Rotate Prism 2 right">+</button>
+            </div>
+          </div>
+
+          <div class="action-buttons">
+            <button id="btn-prism-reset" class="btn btn-sm" type="button">Reset Prisms</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-eyebrow">17th-Century Natural Philosophy Lab</div>
+      <h1 class="title-heading">Universal Gravity Forge</h1>
+      <div class="title-formula">F = G · m<sub>1</sub>m<sub>2</sub> / r²</div>
+      <p class="title-desc">
+        Fire Newton’s mountaintop cannon to discover how one mathematical law pulls apples to the ground, bends the Moon into orbit, and unlocks the rainbow hidden inside white sunlight.
+      </p>
+      <div class="title-actions">
+        <button id="btn-start" class="btn btn-primary" type="button">Begin Experiment</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Explanation Pop-Up Dialogue -->
+  <div id="dialogue-modal" class="hidden">
+    <div class="dialogue-card" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
+      <img class="dialogue-portrait" src="assets/sprites/philosopher_portrait.png" alt="Natural Philosopher Guide">
+      <div class="dialogue-body">
+        <div id="dlg-tag" class="dialogue-tag">Discovery Unlocked</div>
+        <h3 id="dlg-title" class="dialogue-title">Universal Gravity</h3>
+        <p id="dlg-text" class="dialogue-text"></p>
+        <div id="dlg-term" class="dialogue-term"></div>
+        <div class="dialogue-footer">
+          <button id="btn-dlg-journal" class="btn btn-sm hidden" type="button">Read Journal</button>
+          <button id="btn-dlg-ok" class="btn btn-primary" type="button">Continue</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Historical Journal & Glossary Modal -->
+  <div id="journal-modal" class="hidden">
+    <div class="journal-sheet" role="dialog" aria-modal="true" aria-labelledby="journal-heading">
+      <div class="journal-header">
+        <h2 id="journal-heading">Principia Field Journal</h2>
+        <div class="journal-tabs">
+          <button id="jtab-entries" class="btn btn-sm btn-active" type="button">Journal Entries</button>
+          <button id="jtab-glossary" class="btn btn-sm" type="button">Plain-English Glossary</button>
+          <button id="btn-journal-close" class="btn btn-sm" type="button">Close</button>
+        </div>
+      </div>
+      <div id="journal-content" class="journal-content"></div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

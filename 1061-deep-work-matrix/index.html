@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Deep Work Matrix</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+  <div id="app" class="app-shell">
+    <!-- Top HUD Bar (shown during tutorial & playing) -->
+    <header id="hud-bar" class="hud-bar hidden" role="banner">
+      <div class="hud-day-group">
+        <span id="hud-day-pill" class="day-pill">MON</span>
+        <div class="day-meta">
+          <span id="hud-day-title" class="day-title">Eisenhower Priority Matrix</span>
+          <span id="hud-score-label" class="score-sub">Focus Score: 0</span>
+        </div>
+      </div>
+
+      <div class="hud-meters">
+        <!-- Flagship Launch Meter -->
+        <div class="meter-card meter-launch" data-tooltip-key="launch">
+          <img src="assets/sprites/rocket_badge.png" alt="Launch" class="meter-icon">
+          <div class="meter-body">
+            <div class="meter-top">
+              <span class="meter-name">Launch</span>
+              <span id="launch-value" class="meter-num">0%</span>
+            </div>
+            <div class="meter-track">
+              <div id="launch-fill" class="meter-fill fill-launch" style="width: 0%"></div>
+            </div>
+          </div>
+          <button type="button" class="tip-btn" data-tooltip-key="launch" aria-label="Launch Meter info">?</button>
+        </div>
+
+        <!-- Energy Bar -->
+        <div class="meter-card meter-energy" data-tooltip-key="energy">
+          <svg class="meter-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M13 2L4.5 13.5h6L9.5 22 19.5 10.5h-6L13 2z" fill="#E8A444" stroke="#8C5B19" stroke-width="1.6" stroke-linejoin="round" />
+          </svg>
+          <div class="meter-body">
+            <div class="meter-top">
+              <span class="meter-name">Energy</span>
+              <span id="energy-value" class="meter-num">100</span>
+            </div>
+            <div class="meter-track">
+              <div id="energy-fill" class="meter-fill fill-energy" style="width: 100%"></div>
+            </div>
+          </div>
+          <button type="button" class="tip-btn" data-tooltip-key="energy" aria-label="Energy Bar info">?</button>
+        </div>
+
+        <!-- Office Clock -->
+        <div class="meter-card meter-clock" id="clock-card" data-tooltip-key="clock">
+          <svg class="meter-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.5" fill="#F4F1FC" stroke="#7E72B5" stroke-width="2" />
+            <path d="M12 7v5.2l3.5 2.1" fill="none" stroke="#534982" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <div class="meter-body">
+            <div class="meter-top">
+              <span class="meter-name">Clock</span>
+              <span id="clock-value" class="meter-num clock-mono">9:00 AM</span>
+            </div>
+            <div class="meter-track">
+              <div id="clock-fill" class="meter-fill fill-clock" style="width: 0%"></div>
+            </div>
+          </div>
+          <button type="button" class="tip-btn" data-tooltip-key="clock" aria-label="Office Clock info">?</button>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button type="button" id="coffee-btn" class="coffee-btn" disabled data-tooltip-key="coffee" aria-label="Use Calm Coffee Break">
+          <img src="assets/sprites/coffee_mug.png" alt="" class="coffee-icon">
+          <span class="coffee-text">Coffee</span>
+          <span id="coffee-count" class="coffee-badge">0</span>
+        </button>
+        <button type="button" id="mute-btn" class="icon-btn" aria-label="Toggle Sound" title="Toggle Sound (M)">
+          <svg id="mute-icon-on" class="btn-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.5v5h4l5 4.2V5.3L8 9.5H4z" fill="currentColor" />
+            <path d="M16.2 8.4a5 5 0 010 7.2M18.8 6a8.2 8.2 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <svg id="mute-icon-off" class="btn-svg hidden" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.5v5h4l5 4.2V5.3L8 9.5H4z" fill="currentColor" />
+            <path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="#C95252" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+        </button>
+        <button type="button" id="guide-btn" class="icon-btn" aria-label="Matrix Quick Guide" title="Matrix Quick Guide">?</button>
+      </div>
+    </header>
+
+    <!-- Main Planner Board -->
+    <main id="planner-board" class="planner-board hidden" role="main">
+      <!-- Left: Inbox Queue -->
+      <section class="panel inbox-panel" aria-label="Incoming Email Inbox">
+        <div class="panel-header">
+          <h2 class="panel-title">Inbox Queue</h2>
+          <span id="inbox-count" class="count-pill">5 left</span>
+        </div>
+        <p id="control-hint" class="control-hint">Drag a card or tap a quadrant (1–4)</p>
+
+        <!-- Mentor Tutorial Strip (shown during dry-run tutorial) -->
+        <div id="tutorial-banner" class="tutorial-banner hidden">
+          <img src="assets/sprites/mentor_portrait.png" alt="Coach Maya" class="mentor-mini">
+          <div class="tutorial-copy">
+            <div class="tutorial-tag">Coach Maya · Dry Run <span id="tut-step-num">1/4</span></div>
+            <p id="tut-line" class="tutorial-text"></p>
+          </div>
+        </div>
+
+        <div id="inbox-list" class="inbox-list"></div>
+      </section>
+
+      <!-- Center: 4 Eisenhower Quadrants -->
+      <section class="panel matrix-panel" aria-label="Eisenhower Priority Matrix">
+        <div class="matrix-axes-top">
+          <span class="axis-pill axis-urgent">URGENT</span>
+          <span class="axis-pill axis-not-urgent">NOT URGENT</span>
+        </div>
+        <div id="quadrant-grid" class="quadrant-grid"></div>
+      </section>
+
+      <!-- Right: Monday-Friday Weekly Calendar & Feedback -->
+      <section class="panel calendar-panel" aria-label="Monday to Friday Deep Work Calendar">
+        <div class="panel-header">
+          <h2 class="panel-title">Mon–Fri Calendar</h2>
+          <button type="button" class="tip-btn" data-tooltip-key="calendar" aria-label="Weekly Calendar info">?</button>
+        </div>
+        <div id="calendar-grid" class="calendar-grid"></div>
+
+        <div id="feedback-box" class="feedback-box">
+          <img src="assets/sprites/mentor_portrait.png" alt="Coach Maya" class="feedback-avatar">
+          <div class="feedback-content">
+            <div id="feedback-label" class="feedback-label">Coach Maya</div>
+            <p id="feedback-text" class="feedback-text">Guard your Deep Work blocks to fill the Flagship Launch meter!</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Title Screen Overlay -->
+    <div id="title-overlay" class="overlay-backdrop" role="dialog" aria-modal="true" aria-labelledby="game-title">
+      <div class="title-card">
+        <div class="title-art-row">
+          <img src="assets/sprites/coffee_mug.png" alt="" class="title-prop prop-left">
+          <img src="assets/sprites/mentor_portrait.png" alt="Coach Maya" class="title-mentor">
+          <img src="assets/sprites/rocket_badge.png" alt="" class="title-prop prop-right">
+        </div>
+        <div class="title-pill">Business Soft Skills · Focus Planner</div>
+        <h1 id="game-title" class="game-title">DEEP WORK MATRIX</h1>
+        <p class="title-tagline">
+          Sort noisy weekly pings across the 4 Eisenhower quadrants, guard Monday–Friday deep-focus blocks, and ship your flagship launch without burning out!
+        </p>
+        <div id="profile-stats" class="profile-stats hidden">
+          <span id="stat-best-score">Best Score: 0</span>
+          <span class="dot-sep">·</span>
+          <span id="stat-weeks">Weeks Shipped: 0</span>
+        </div>
+        <div class="title-buttons">
+          <button type="button" id="start-btn" class="btn-primary">Start Guided Week</button>
+          <button type="button" id="skip-tut-btn" class="btn-secondary">Jump Straight to Monday</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Concept Explanation / Day Summary / End-of-Week Modal -->
+    <div id="modal-overlay" class="overlay-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <img id="modal-avatar" src="assets/sprites/mentor_portrait.png" alt="Coach Maya" class="modal-avatar">
+          <div class="modal-head-text">
+            <span id="modal-badge" class="modal-badge">Skill</span>
+            <h2 id="modal-title" class="modal-title">Title</h2>
+          </div>
+        </div>
+        <p id="modal-body" class="modal-body"></p>
+        <div id="modal-takeaway" class="modal-takeaway"></div>
+        <div id="modal-example" class="modal-example hidden"></div>
+        <div id="modal-stats-grid" class="modal-stats-grid hidden"></div>
+        <div id="modal-actions" class="modal-actions">
+          <button type="button" id="modal-primary-btn" class="btn-primary">Continue</button>
+          <button type="button" id="modal-secondary-btn" class="btn-secondary hidden">Restart Week</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Tooltip Popover -->
+    <div id="tooltip-popover" class="tooltip-popover hidden" role="tooltip"></div>
+
+    <!-- Floating Drag Ghost -->
+    <div id="drag-ghost" class="drag-ghost hidden"></div>
+  </div>
+
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
