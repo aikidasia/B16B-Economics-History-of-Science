@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Soft Landing Cockpit — Fiscal &amp; Monetary Policy Simulator</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Live Animated 2D Cockpit Canvas (Balance Scale + AD/AS Curves) -->
+    <canvas id="cockpit-canvas"></canvas>
+
+    <!-- Pulsing Viewport Inflation Warning Border -->
+    <div id="warning-frame" class="warning-frame" aria-hidden="true"></div>
+
+    <!-- Diegetic HUD & Policy Console Overlay -->
+    <div id="hud-layer" class="hud-layer hidden">
+      <!-- Top Telemetry Bar -->
+      <header class="top-bar">
+        <div class="quarter-pill" id="quarter-pill" title="Current Quarter of 12">
+          <span class="quarter-label">QUARTER</span>
+          <span class="quarter-value" id="hud-quarter">Q1 / 12</span>
+        </div>
+
+        <div class="metrics-strip">
+          <button type="button" class="metric-card" id="card-inflation" data-glossary="inflation">
+            <div class="metric-head">
+              <span class="metric-name">Inflation</span>
+              <span class="metric-target">Target ~2%</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-val" id="val-inflation">4.6%</span>
+              <span class="metric-delta" id="delta-inflation">SPIKE</span>
+            </div>
+            <div class="metric-bar"><div class="metric-fill" id="bar-inflation"></div></div>
+          </button>
+
+          <button type="button" class="metric-card" id="card-unemployment" data-glossary="unemployment">
+            <div class="metric-head">
+              <span class="metric-name">Unemployment</span>
+              <span class="metric-target">Target 4–5%</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-val" id="val-unemployment">4.2%</span>
+              <span class="metric-delta" id="delta-unemployment">Steady</span>
+            </div>
+            <div class="metric-bar"><div class="metric-fill" id="bar-unemployment"></div></div>
+          </button>
+
+          <button type="button" class="metric-card" id="card-satisfaction" data-glossary="satisfaction">
+            <div class="metric-head">
+              <span class="metric-name">Satisfaction</span>
+              <span class="metric-target">Keep ≥ 50%</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-val" id="val-satisfaction">68%</span>
+              <span class="metric-delta" id="delta-satisfaction">Watch</span>
+            </div>
+            <div class="metric-bar"><div class="metric-fill" id="bar-satisfaction"></div></div>
+          </button>
+
+          <button type="button" class="metric-card" id="card-debt" data-glossary="debt">
+            <div class="metric-head">
+              <span class="metric-name">Nat. Debt</span>
+              <span class="metric-target">% of GDP</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-val" id="val-debt">62.0%</span>
+              <span class="metric-delta" id="delta-debt">+0.4%</span>
+            </div>
+            <div class="metric-bar"><div class="metric-fill" id="bar-debt"></div></div>
+          </button>
+        </div>
+
+        <div class="top-actions">
+          <button type="button" class="icon-btn" id="btn-glossary" title="Economic Glossary">
+            <span class="icon-glyph">?</span>
+            <span class="icon-label">Glossary</span>
+          </button>
+          <button type="button" class="icon-btn" id="btn-mute" title="Toggle Sound">
+            <span class="icon-glyph" id="mute-glyph">♪</span>
+            <span class="icon-label" id="mute-label">Audio</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Active Shock / Event Ticker -->
+      <div class="ticker-bar" id="ticker-bar">
+        <span class="ticker-badge" id="ticker-badge">ALERT</span>
+        <span class="ticker-text" id="ticker-text">Mild Inflation Spike: Prices rising at 4.6% — cool demand without causing a recession!</span>
+      </div>
+
+      <!-- Spacer for Canvas Balance Scale & AD/AS Curves -->
+      <div class="stage-spacer" id="stage-spacer"></div>
+
+      <!-- Bottom Policy Console -->
+      <section class="console-deck">
+        <!-- Parliament's Fiscal Budget Panel -->
+        <div class="policy-panel" id="panel-fiscal">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Parliament: Fiscal Budget</h2>
+              <button type="button" class="lag-tag" data-glossary="policy_lag">Slow Lag (1 Qtr) • Affects Debt</button>
+            </div>
+            <span class="pipeline-badge" id="fiscal-pipeline">Lag Queue: Neutral</span>
+          </div>
+
+          <div class="lever-grid">
+            <div class="lever-row">
+              <div class="lever-label-row">
+                <label for="slider-tax" class="lever-label">Tax Rate</label>
+                <span class="lever-readout" id="readout-tax">25%</span>
+              </div>
+              <div class="lever-control">
+                <button type="button" class="step-btn" id="btn-tax-down" aria-label="Decrease Tax Rate">−</button>
+                <input type="range" id="slider-tax" min="15" max="45" step="1" value="25">
+                <button type="button" class="step-btn" id="btn-tax-up" aria-label="Increase Tax Rate">+</button>
+              </div>
+            </div>
+
+            <div class="lever-row">
+              <div class="lever-label-row">
+                <label for="slider-spending" class="lever-label">Infrastructure Spending</label>
+                <span class="lever-readout" id="readout-spending">$200B</span>
+              </div>
+              <div class="lever-control">
+                <button type="button" class="step-btn" id="btn-spend-down" aria-label="Decrease Spending">−</button>
+                <input type="range" id="slider-spending" min="100" max="400" step="10" value="200">
+                <button type="button" class="step-btn" id="btn-spend-up" aria-label="Increase Spending">+</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cabinet Shuffle Freeze Overlay -->
+          <div class="freeze-overlay hidden" id="freeze-fiscal">
+            <div class="freeze-badge">CABINET SHUFFLE • FROZEN (<span id="freeze-fiscal-q">2</span> QTRS)</div>
+            <p class="freeze-desc">Parliament budget committee is deadlocked due to public frustration.</p>
+            <button type="button" class="btn-compromise" id="btn-compromise-fiscal">Negotiate Compromise</button>
+          </div>
+        </div>
+
+        <!-- Center Advance Quarter Column -->
+        <div class="action-column">
+          <button type="button" class="btn-advance" id="btn-advance">
+            <span class="btn-advance-main">Advance Quarter</span>
+            <span class="btn-advance-sub" id="btn-advance-sub">Simulate Q1 → Q2</span>
+          </button>
+          <div class="soft-status-pill" id="soft-status-pill">
+            Balance: <strong id="balance-status-text">Overheating</strong>
+          </div>
+        </div>
+
+        <!-- Central Bank Monetary Dial Panel -->
+        <div class="policy-panel" id="panel-monetary">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Central Bank: Monetary Dial</h2>
+              <button type="button" class="lag-tag" data-glossary="monetary_policy">Fast Impact • Borrowing &amp; Prices</button>
+            </div>
+            <span class="rate-stance" id="monetary-stance">Neutral Stance</span>
+          </div>
+
+          <div class="lever-row monetary-row">
+            <div class="lever-label-row">
+              <label for="slider-rate" class="lever-label">Policy Interest Rate</label>
+              <span class="lever-readout rate-big" id="readout-rate">3.50%</span>
+            </div>
+            <div class="lever-control">
+              <button type="button" class="step-btn" id="btn-rate-down" aria-label="Lower Interest Rate">−</button>
+              <input type="range" id="slider-rate" min="0.5" max="10.0" step="0.25" value="3.5">
+              <button type="button" class="step-btn" id="btn-rate-up" aria-label="Raise Interest Rate">+</button>
+            </div>
+            <div class="rate-scale-hints">
+              <span>0.5% Easy Money</span>
+              <span>3.0% Neutral</span>
+              <span>10.0% Tight Brakes</span>
+            </div>
+          </div>
+
+          <!-- Cabinet Shuffle Freeze Overlay -->
+          <div class="freeze-overlay hidden" id="freeze-monetary">
+            <div class="freeze-badge">BOARD REVIEW • FROZEN (<span id="freeze-monetary-q">2</span> QTRS)</div>
+            <p class="freeze-desc">Central Bank board is locked in review after prolonged price volatility.</p>
+            <button type="button" class="btn-compromise" id="btn-compromise-monetary">Negotiate Compromise</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Title Screen Overlay (over live animated cockpit) -->
+    <div id="title-overlay" class="modal-backdrop title-backdrop">
+      <div class="title-card">
+        <div class="title-crest">CENTRAL BANK &amp; NATIONAL TREASURY</div>
+        <h1 class="title-heading">Soft Landing Cockpit</h1>
+        <p class="title-subtitle">
+          Steer the national economy through 12 quarters of demand booms and oil-supply shocks.
+          Coordinate <strong>Parliament's Fiscal Budget</strong> and the <strong>Central Bank's Interest Rate</strong>
+          to tame inflation without triggering a recession.
+        </p>
+
+        <div class="title-pillars">
+          <div class="pillar-item">
+            <svg class="pillar-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="3" x2="12" y2="20"></line>
+              <line x1="5" y1="7" x2="19" y2="7"></line>
+              <path d="M5 7l-2.5 6h5L5 7z"></path>
+              <path d="M19 7l-2.5 6h5L19 7z"></path>
+              <line x1="8" y1="20" x2="16" y2="20"></line>
+            </svg>
+            <div>
+              <strong>Balance the Fulcrum</strong>
+              <span>Keep Inflation ~2% &amp; Unemployment ~4–5%</span>
+            </div>
+          </div>
+          <div class="pillar-item">
+            <svg class="pillar-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="13" r="8"></circle>
+              <polyline points="12 9 12 13 15 15"></polyline>
+              <line x1="9" y1="2" x2="15" y2="2"></line>
+            </svg>
+            <div>
+              <strong>Master Policy Lags</strong>
+              <span>Interest rates act fast; budgets lag &amp; shift debt</span>
+            </div>
+          </div>
+          <div class="pillar-item">
+            <svg class="pillar-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              <polyline points="9 12 11 14 15 10"></polyline>
+            </svg>
+            <div>
+              <strong>Survive Shocks</strong>
+              <span>Keep public trust high or broker compromises</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="title-actions">
+          <button type="button" class="btn-primary btn-start" id="btn-start">Enter Cockpit</button>
+          <div class="best-score-line" id="title-best-score"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Onboarding Tutorial Modal -->
+    <div id="tutorial-backdrop" class="modal-backdrop tutorial-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tut-title">
+      <div id="tutorial-card" class="tutorial-card">
+        <div class="tut-header">
+          <div class="portrait-frame">
+            <img id="tut-portrait" class="advisor-portrait" src="assets/sprites/advisor_central_bank.png" alt="Advisor">
+          </div>
+          <div>
+            <div class="tut-step-badge" id="tut-step-badge">TUTORIAL 1 / 4</div>
+            <h3 class="tut-title" id="tut-title">Welcome, Dual Governor!</h3>
+          </div>
+        </div>
+        <p class="tut-body" id="tut-body"></p>
+        <div class="tut-tip" id="tut-tip"></div>
+        <div class="tut-footer">
+          <button type="button" class="btn-ghost" id="btn-tut-skip">Skip Tutorial</button>
+          <div class="tut-nav">
+            <button type="button" class="btn-secondary hidden" id="btn-tut-prev">Back</button>
+            <button type="button" class="btn-primary" id="btn-tut-next">Next Step</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Educational Concept / Shock Wizard Modal -->
+    <div id="concept-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card concept-card">
+        <div class="concept-header">
+          <div class="portrait-frame lg">
+            <img id="concept-portrait" class="advisor-portrait" src="assets/sprites/advisor_central_bank.png" alt="Economic Advisor">
+          </div>
+          <div>
+            <div class="concept-kicker" id="concept-kicker">ECONOMIC BRIEFING • Q3</div>
+            <h2 class="concept-title" id="concept-title">Demand Shock!</h2>
+          </div>
+        </div>
+        <div class="concept-body" id="concept-body"></div>
+        <div class="concept-box">
+          <div class="concept-box-title" id="concept-term-title">In Plain English</div>
+          <p id="concept-term-def"></p>
+        </div>
+        <div class="concept-advice" id="concept-advice"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn-primary" id="btn-concept-close">Got It — Back to Cockpit</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bipartisan Compromise Modal -->
+    <div id="compromise-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card compromise-card">
+        <div class="concept-header">
+          <div class="portrait-frame lg">
+            <img class="advisor-portrait is-treasury" src="assets/sprites/advisor_treasury.png" alt="Treasury Chair">
+          </div>
+          <div>
+            <div class="concept-kicker">BIPARTISAN COMPROMISE</div>
+            <h2 class="concept-title">Unlock Frozen Policy Lever</h2>
+          </div>
+        </div>
+        <p class="concept-body">
+          A cabinet shuffle has temporarily frozen one of your levers. You can wait for the freeze to expire,
+          or strike a realistic compromise deal right now—each deal carries an economic trade-off:
+        </p>
+        <div class="deal-list" id="deal-list"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn-ghost" id="btn-compromise-cancel">Wait It Out</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- K-12 Glossary Modal -->
+    <div id="glossary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card glossary-card">
+        <div class="glossary-head">
+          <div>
+            <div class="concept-kicker">PLAIN-ENGLISH GUIDE</div>
+            <h2 class="concept-title">Economic Cockpit Glossary</h2>
+          </div>
+          <button type="button" class="btn-ghost" id="btn-glossary-close">Close</button>
+        </div>
+        <div class="glossary-list" id="glossary-list"></div>
+      </div>
+    </div>
+
+    <!-- End-of-12-Quarters Evaluation Modal -->
+    <div id="gameover-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card gameover-card">
+        <div class="gameover-top">
+          <div>
+            <div class="concept-kicker">12-QUARTER ECONOMIC REVIEW</div>
+            <h2 class="gameover-title" id="go-outcome">Soft Landing Achieved!</h2>
+          </div>
+          <div class="grade-seal">
+            <span class="grade-letter" id="go-grade">A</span>
+            <span class="grade-score" id="go-score">92 / 100</span>
+          </div>
+        </div>
+
+        <p class="gameover-summary" id="go-summary"></p>
+
+        <div class="go-stats-grid" id="go-stats-grid"></div>
+
+        <div class="go-chart-box">
+          <div class="go-chart-title">12-Quarter Trajectory: Inflation (Amber) vs. Unemployment (Cyan)</div>
+          <svg id="go-sparkline" viewBox="0 0 560 120" preserveAspectRatio="none"></svg>
+        </div>
+
+        <div class="go-lessons" id="go-lessons"></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-primary" id="btn-play-again">Run New 12-Quarter Term</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,1110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Comparative Advantage Harbor</title>
+  <style>
+    @font-face {
+      font-family: 'LilitaOne';
+      src: url('assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment: #fdf6e7;
+      --parchment-deep: #f4e6c8;
+      --ink: #2c241b;
+      --ink-soft: #5c4b39;
+      --teal: #1f7a8c;
+      --teal-dark: #145562;
+      --terracotta: #c85a32;
+      --terracotta-dark: #993e1d;
+      --gold: #e59a1a;
+      --gold-light: #ffe7a8;
+      --green: #2c8a4b;
+      --red-stamp: #c91c1c;
+      --border: #cbb389;
+      --shadow: 0 6px 20px rgba(34, 24, 12, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #226f7c;
+      color: var(--ink);
+      font-family: 'VarelaRound', system-ui, sans-serif;
+      user-select: none;
+    }
+
+    #harbor-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+    }
+
+    /* Full-viewport non-blocking UI container */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* Top HUD Bar */
+    #top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      transition: opacity 0.25s ease;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: rgba(253, 246, 231, 0.95);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 6px 12px;
+      box-shadow: 0 3px 10px rgba(20, 38, 46, 0.18);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .hud-title-badge {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 16px;
+      letter-spacing: 0.3px;
+      color: var(--teal-dark);
+    }
+
+    .progress-track {
+      width: 90px;
+      height: 10px;
+      background: #e5d6b8;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #bda57a;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #2c8a4b, #52b768);
+      transition: width 0.3s ease;
+    }
+
+    .tariff-pill {
+      background: #fff1f0;
+      border-color: #d94343;
+      color: #a61414;
+      animation: pulseRed 1.4s infinite;
+    }
+    .tariff-pill.clear {
+      background: #eef9f1;
+      border-color: #6ab581;
+      color: #1f6b38;
+      animation: none;
+    }
+
+    @keyframes pulseRed {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(201, 28, 28, 0.35); }
+      50% { box-shadow: 0 0 0 6px rgba(201, 28, 28, 0); }
+    }
+
+    .hud-btn {
+      font-family: 'VarelaRound', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      min-height: 40px;
+      padding: 7px 14px;
+      border-radius: 12px;
+      border: 2px solid var(--teal-dark);
+      background: var(--parchment);
+      color: var(--teal-dark);
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--teal-dark);
+      transition: transform 0.1s ease, background 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .hud-btn:hover { background: #fff9ec; }
+    .hud-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--teal-dark); }
+
+    /* Interactive Tutorial Banner (non-blocking top-center guide) */
+    #tutorial-bar {
+      align-self: center;
+      max-width: 640px;
+      width: min(94vw, 640px);
+      background: rgba(253, 246, 231, 0.97);
+      border: 2.5px solid var(--gold);
+      border-radius: 16px;
+      padding: 10px 14px;
+      box-shadow: var(--shadow);
+      display: none;
+      align-items: center;
+      gap: 12px;
+      margin-top: 6px;
+    }
+    #tutorial-bar.visible { display: flex; }
+
+    .tut-avatar {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 2px solid var(--teal);
+      background: #dff2f4;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .tut-content { flex: 1; min-width: 0; }
+    .tut-step-tag {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--terracotta);
+      font-weight: 700;
+    }
+    .tut-title {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 17px;
+      color: var(--ink);
+      margin: 1px 0 3px;
+    }
+    .tut-body {
+      font-size: 13.5px;
+      line-height: 1.35;
+      color: var(--ink-soft);
+      margin: 0;
+    }
+    .tut-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Alert Toast for Tariff Spikes */
+    #tariff-toast {
+      align-self: center;
+      background: #c91c1c;
+      color: #fff9f2;
+      border: 3px solid #ffdede;
+      border-radius: 14px;
+      padding: 8px 18px;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 18px;
+      letter-spacing: 0.5px;
+      box-shadow: 0 6px 22px rgba(140, 12, 12, 0.45);
+      display: none;
+      margin-top: 6px;
+      text-align: center;
+    }
+    #tariff-toast.visible {
+      display: block;
+      animation: slamToast 0.35s cubic-bezier(0.2, 1.3, 0.4, 1);
+    }
+    @keyframes slamToast {
+      0% { transform: scale(1.6) rotate(-4deg); opacity: 0; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    /* Mobile Deck Tabs (hidden on desktop) */
+    #mobile-deck-tabs {
+      display: none;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .mob-tab-btn {
+      font-family: 'VarelaRound', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      min-height: 40px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 2px solid var(--border);
+      background: rgba(253, 246, 231, 0.92);
+      color: var(--ink-soft);
+      cursor: pointer;
+    }
+    .mob-tab-btn.active {
+      background: var(--teal);
+      border-color: var(--teal-dark);
+      color: #fff;
+    }
+
+    /* Bottom Economist Control Deck */
+    #control-deck {
+      display: grid;
+      grid-template-columns: 1fr 1.05fr 1fr;
+      gap: 10px;
+      width: 100%;
+      max-width: 1260px;
+      margin: 0 auto;
+      transition: opacity 0.25s ease;
+    }
+
+    .deck-card {
+      background: rgba(253, 246, 231, 0.96);
+      border: 2.5px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 12px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .deck-card.island-a { border-top: 5px solid var(--teal); }
+    .deck-card.island-b { border-top: 5px solid var(--terracotta); }
+    .deck-card.trade-center { border-top: 5px solid var(--gold); justify-content: space-between; }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .card-title {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 17px;
+      margin: 0;
+    }
+    .island-a .card-title { color: var(--teal-dark); }
+    .island-b .card-title { color: var(--terracotta-dark); }
+
+    .oc-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--parchment-deep);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .island-body-row {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .ppf-wrap {
+      width: 100%;
+      height: 124px;
+      border: 1.5px solid #d5c19a;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #fbf5e6;
+    }
+    .ppf-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .island-controls {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .spec-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--ink-soft);
+    }
+
+    .spec-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .spec-btn {
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 12.5px;
+      font-weight: 700;
+      min-height: 30px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: #fffaf0;
+      color: var(--ink);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.12s ease;
+    }
+    .spec-btn:hover { background: #f8ecd4; }
+    .spec-btn.active {
+      background: var(--teal);
+      border-color: var(--teal-dark);
+      color: #fff;
+    }
+    .island-b .spec-btn.active {
+      background: var(--terracotta);
+      border-color: var(--terracotta-dark);
+      color: #fff;
+    }
+
+    .meter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--parchment-deep);
+      border-radius: 8px;
+      padding: 4px 7px;
+      gap: 4px;
+    }
+    .meter-row > span {
+      white-space: nowrap;
+    }
+    .gain-tag {
+      color: var(--green);
+      font-weight: 700;
+    }
+    .gain-tag.neutral { color: var(--ink-soft); }
+
+    /* Center Terms-of-Trade Console */
+    .rate-readout {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .rate-big {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 24px;
+      color: var(--ink);
+    }
+    .rate-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+
+    /* Visual Win-Win Corridor Bar */
+    .corridor-bar {
+      position: relative;
+      height: 18px;
+      border-radius: 999px;
+      background: #e9d9ba;
+      border: 1.5px solid #bfa67b;
+      overflow: hidden;
+    }
+    .corridor-win {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: linear-gradient(90deg, #41a85f, #60c479);
+      transition: left 0.2s ease, width 0.2s ease;
+    }
+    .corridor-tariff {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: repeating-linear-gradient(
+        -45deg,
+        #d93636,
+        #d93636 5px,
+        #f27474 5px,
+        #f27474 10px
+      );
+      transition: left 0.2s ease, width 0.2s ease;
+    }
+    .corridor-marker {
+      position: absolute;
+      top: -2px;
+      bottom: -2px;
+      width: 4px;
+      background: #23395d;
+      border-radius: 2px;
+      transform: translateX(-50%);
+    }
+
+    .rate-slider {
+      width: 100%;
+      height: 28px;
+      accent-color: var(--teal);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .slider-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      margin-top: -4px;
+    }
+
+    .status-banner {
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12.5px;
+      line-height: 1.3;
+      border: 2px solid #6ab581;
+      background: #eaf8ee;
+      color: #1c5e31;
+    }
+    .status-banner.warn {
+      border-color: #d99b26;
+      background: #fff7e0;
+      color: #7c4d05;
+    }
+    .status-banner.danger {
+      border-color: #c91c1c;
+      background: #ffeaea;
+      color: #961414;
+    }
+    .status-banner strong {
+      display: block;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 14px;
+      letter-spacing: 0.2px;
+      margin-bottom: 1px;
+    }
+
+    /* Highlight ring for active tutorial step */
+    .tut-highlight {
+      box-shadow: 0 0 0 4px var(--gold), var(--shadow) !important;
+      animation: tutPulse 1.3s infinite;
+    }
+    @keyframes tutPulse {
+      0%, 100% { box-shadow: 0 0 0 3px var(--gold), var(--shadow); }
+      50% { box-shadow: 0 0 0 7px rgba(229, 154, 26, 0.45), var(--shadow); }
+    }
+
+    /* Title Screen Overlay over Live Harbor */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(16, 54, 66, 0.22) 0%, rgba(16, 42, 52, 0.56) 100%);
+      pointer-events: auto;
+    }
+    #title-overlay.hidden { display: none; }
+
+    .title-card {
+      background: rgba(253, 246, 231, 0.96);
+      border: 4px solid var(--gold);
+      border-radius: 24px;
+      padding: 26px 32px;
+      max-width: 520px;
+      width: min(92vw, 520px);
+      text-align: center;
+      box-shadow: 0 18px 46px rgba(14, 34, 42, 0.45);
+    }
+
+    .title-emblem {
+      display: inline-block;
+      background: var(--teal);
+      color: #fff9ec;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .title-card h1 {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: clamp(32px, 5vw, 46px);
+      line-height: 1.06;
+      color: var(--teal-dark);
+      margin: 0 0 10px;
+      text-shadow: 0 2px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .title-tagline {
+      font-size: 15.5px;
+      line-height: 1.45;
+      color: var(--ink-soft);
+      margin: 0 0 20px;
+    }
+
+    .primary-cta {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 22px;
+      letter-spacing: 0.4px;
+      padding: 13px 30px;
+      min-height: 52px;
+      border-radius: 16px;
+      border: 3px solid #9c5206;
+      background: linear-gradient(180deg, #f7b83c 0%, #e59315 100%);
+      color: #361c02;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #9c5206, 0 8px 20px rgba(40, 22, 4, 0.25);
+      transition: transform 0.1s ease;
+    }
+    .primary-cta:hover { filter: brightness(1.05); }
+    .primary-cta:active { transform: translateY(3px); box-shadow: 0 2px 0 #9c5206; }
+
+    .secondary-btn {
+      font-family: 'VarelaRound', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      min-height: 40px;
+      padding: 8px 16px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: #fffaf0;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .secondary-btn:hover { background: var(--parchment-deep); }
+
+    .title-best {
+      margin-top: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--teal-dark);
+    }
+
+    /* Modals (Concept Pop-up, Glossary, Quarter Clear / Victory) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(18, 36, 44, 0.62);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+    .modal-backdrop.visible { display: flex; }
+
+    .modal-box {
+      background: var(--parchment);
+      border: 3.5px solid var(--teal);
+      border-radius: 20px;
+      padding: 20px 24px;
+      max-width: 560px;
+      width: min(94vw, 560px);
+      max-height: 86dvh;
+      overflow-y: auto;
+      box-shadow: 0 18px 46px rgba(12, 26, 32, 0.45);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+    .modal-avatar {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 2.5px solid var(--gold);
+      background: #e1f3f5;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .modal-badge {
+      display: inline-block;
+      background: var(--terracotta);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+    }
+    .modal-box h2 {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 24px;
+      margin: 0;
+      color: var(--teal-dark);
+    }
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--ink);
+      margin: 0 0 12px;
+    }
+    .modal-tip {
+      background: #fff4d6;
+      border-left: 4px solid var(--gold);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      color: #5c3c08;
+      margin-bottom: 16px;
+    }
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Glossary Items */
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .glossary-item {
+      background: #fffaf0;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .glossary-item-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .glossary-term {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 17px;
+      color: var(--teal-dark);
+    }
+    .glossary-tag {
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--parchment-deep);
+      color: var(--terracotta-dark);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .glossary-def {
+      font-size: 13.5px;
+      margin: 0 0 5px;
+      color: var(--ink);
+      line-height: 1.4;
+    }
+    .glossary-ex {
+      font-size: 12.5px;
+      margin: 0;
+      color: var(--ink-soft);
+      line-height: 1.35;
+    }
+
+    /* Quarter Summary Stats */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0 16px;
+    }
+    .summary-box {
+      background: #fffaf0;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+    .summary-val {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 24px;
+      color: var(--green);
+    }
+    .summary-lbl {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+
+    /* Narrow Editor Pane (<= 960px) */
+    @media (max-width: 960px) {
+      #control-deck {
+        gap: 7px;
+      }
+      .deck-card {
+        padding: 8px 9px;
+      }
+      .island-body-row {
+        grid-template-columns: 1fr;
+      }
+      .ppf-wrap {
+        height: 98px;
+      }
+      .spec-group {
+        flex-direction: row;
+      }
+      .spec-btn {
+        flex: 1;
+        text-align: center;
+        padding: 4px 4px;
+        font-size: 11.5px;
+      }
+    }
+
+    /* Portrait Phone (<= 740px) */
+    @media (max-width: 740px) {
+      #top-hud {
+        padding-left: 42px; /* keep clear of top-left host Play menu */
+      }
+      .hud-pill {
+        padding: 5px 9px;
+        font-size: 12.5px;
+      }
+      .hud-btn {
+        min-height: 44px;
+        font-size: 13px;
+        padding: 6px 11px;
+      }
+      #mobile-deck-tabs {
+        display: flex;
+      }
+      #control-deck {
+        grid-template-columns: 1fr;
+      }
+      #control-deck[data-mob-tab="trade"] .island-a,
+      #control-deck[data-mob-tab="trade"] .island-b {
+        display: none;
+      }
+      #control-deck[data-mob-tab="ppf"] .trade-center {
+        display: none;
+      }
+      #control-deck[data-mob-tab="ppf"] {
+        grid-template-columns: 1fr 1fr;
+      }
+      .spec-btn {
+        min-height: 40px;
+        font-size: 12.5px;
+      }
+      .ppf-wrap {
+        height: 110px;
+      }
+    }
+
+    /* Short Landscape Phone (max-height: 440px) */
+    @media (max-height: 440px) {
+      #ui-layer {
+        padding: 4px 8px;
+      }
+      #top-hud {
+        padding-left: 40px;
+        flex-wrap: nowrap;
+        gap: 4px;
+      }
+      .hud-group {
+        flex-wrap: nowrap;
+        gap: 4px;
+      }
+      .hud-pill { padding: 3px 7px; font-size: 11px; gap: 5px; border-radius: 10px; }
+      .hud-title-badge { font-size: 12px; }
+      .progress-track { width: 42px; height: 8px; }
+      .hud-btn { min-height: 30px; padding: 3px 8px; font-size: 11px; border-radius: 9px; }
+
+      #tutorial-bar {
+        padding: 5px 10px;
+        margin-top: 3px;
+        gap: 8px;
+        border-radius: 12px;
+      }
+      .tut-avatar { width: 36px; height: 36px; }
+      .tut-step-tag { font-size: 9.5px; }
+      .tut-title { font-size: 13px; margin: 0 0 1px; }
+      .tut-body { font-size: 11px; line-height: 1.25; }
+      .tut-actions { flex-direction: row; gap: 4px; }
+
+      #control-deck {
+        gap: 6px;
+      }
+      .deck-card { padding: 5px 7px; gap: 3px; border-radius: 12px; border-top-width: 3px; }
+      .card-title { font-size: 13px; }
+      .oc-badge { font-size: 10px; padding: 2px 5px; }
+      .island-body-row {
+        grid-template-columns: 1.05fr 1fr;
+        gap: 5px;
+      }
+      .ppf-wrap { height: 74px; }
+      .spec-label { display: none; }
+      .spec-group { flex-direction: column; gap: 2px; }
+      .spec-btn { min-height: 22px; padding: 2px 5px; font-size: 10.5px; text-align: left; }
+      .meter-row { padding: 2px 5px; font-size: 10px; }
+
+      .rate-big { font-size: 17px; }
+      .rate-sub { font-size: 10.5px; }
+      .corridor-bar { height: 12px; }
+      .rate-slider { height: 20px; }
+      .slider-ticks { font-size: 9.5px; }
+      .status-banner { padding: 3px 6px; font-size: 10.5px; line-height: 1.2; }
+      .status-banner strong { font-size: 11.5px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="harbor-canvas"></canvas>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-emblem">Nautical Economics Simulator</div>
+      <h1>Comparative Advantage Harbor</h1>
+      <p class="title-tagline">
+        Orchestrate win-win specialization between <strong>Techhaven</strong> and <strong>Beanbay</strong>,
+        push both islands <em>beyond</em> their solo PPF curves, and adapt when sudden <strong>Tariff Spikes</strong> strike!
+      </p>
+      <button id="btn-start" class="primary-cta" type="button">Start Trade Mission</button>
+      <div id="title-best" class="title-best"></div>
+    </div>
+  </div>
+
+  <!-- Live Gameplay HUD & Economist Control Deck -->
+  <div id="ui-layer" style="display: none;">
+    <div style="display: flex; flex-direction: column; width: 100%;">
+      <header id="top-hud">
+        <div class="hud-group">
+          <div class="hud-pill interactive">
+            <span id="hud-quarter" class="hud-title-badge">Quarter 1</span>
+            <div class="progress-track" title="Quarter Shipments Progress">
+              <div id="hud-progress-fill" class="progress-fill"></div>
+            </div>
+            <span id="hud-shipments">0 / 4</span>
+          </div>
+          <div class="hud-pill interactive">
+            <span>Prosperity:</span>
+            <span id="hud-score" style="color: var(--green);">0</span>
+          </div>
+          <div id="hud-tariff-pill" class="hud-pill tariff-pill clear interactive">
+            <span id="hud-tariff-text">Tariff: 0.00 ☕</span>
+          </div>
+        </div>
+        <div class="hud-group">
+          <button id="btn-glossary" class="hud-btn interactive" type="button">📖 Econ Glossary</button>
+          <button id="btn-mute" class="hud-btn interactive" type="button" aria-label="Toggle Sound">🔊 Sound</button>
+        </div>
+      </header>
+
+      <!-- Non-blocking Interactive Tutorial Guide -->
+      <div id="tutorial-bar" class="interactive" role="region" aria-label="Interactive Tutorial">
+        <img class="tut-avatar" src="assets/sprites/economist_portrait.png" alt="Economist Guide">
+        <div class="tut-content">
+          <div id="tut-step-tag" class="tut-step-tag">Step 1 of 4</div>
+          <div id="tut-title" class="tut-title">Meet Techhaven &amp; Beanbay</div>
+          <p id="tut-body" class="tut-body"></p>
+        </div>
+        <div class="tut-actions">
+          <button id="btn-tut-next" class="hud-btn" type="button">Next →</button>
+          <button id="btn-tut-skip" class="secondary-btn" style="min-height: 30px; padding: 3px 10px; font-size: 12px;" type="button">Skip</button>
+        </div>
+      </div>
+
+      <!-- Tariff Alert Toast -->
+      <div id="tariff-toast" role="status">⚠️ TARIFF SPIKE!</div>
+    </div>
+
+    <div>
+      <!-- Mobile Tab Switcher (only visible on portrait phones) -->
+      <div id="mobile-deck-tabs" class="interactive">
+        <button id="tab-trade" class="mob-tab-btn active" type="button">⚓ Trade &amp; Rate</button>
+        <button id="tab-ppf" class="mob-tab-btn" type="button">📈 Twin PPF Curves</button>
+      </div>
+
+      <!-- 3-Column Bottom Economist Control Deck -->
+      <section id="control-deck" data-mob-tab="trade">
+        <!-- Island A: Techhaven -->
+        <div id="card-island-a" class="deck-card island-a interactive">
+          <div class="card-header">
+            <h3 class="card-title">Techhaven (Island A)</h3>
+            <span id="oc-badge-a" class="oc-badge">1 💻 = 1.00 ☕</span>
+          </div>
+          <div class="island-body-row">
+            <div class="ppf-wrap"><canvas id="ppf-canvas-a"></canvas></div>
+            <div class="island-controls">
+              <div>
+                <div class="spec-label">Specialize In:</div>
+                <div class="spec-group" data-island="A">
+                  <button class="spec-btn active" data-spec="solo" type="button">Solo (50/50)</button>
+                  <button class="spec-btn" data-spec="laptops" type="button">💻 Laptops</button>
+                  <button class="spec-btn" data-spec="coffee" type="button">☕ Coffee</button>
+                </div>
+              </div>
+              <div class="meter-row">
+                <span id="cons-a">20💻 · 20☕</span>
+                <span id="gain-a" class="gain-tag neutral">Solo</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center: Terms of Trade & Tariff Wedge -->
+        <div id="card-trade-center" class="deck-card trade-center interactive">
+          <div class="card-header">
+            <h3 class="card-title" style="color: #8a5208;">Terms of Trade</h3>
+            <span id="effective-pay-badge" class="oc-badge">Beanbay pays 1.50 ☕</span>
+          </div>
+
+          <div>
+            <div class="rate-readout">
+              <span class="rate-big"><span id="rate-value">1.50</span> ☕</span>
+              <span class="rate-sub">per 1 💻 Laptop</span>
+            </div>
+
+            <div class="corridor-bar" title="Green = Win-Win Zone, Red Striped = Tariff Squeeze">
+              <div id="corridor-win" class="corridor-win"></div>
+              <div id="corridor-tariff" class="corridor-tariff"></div>
+              <div id="corridor-marker" class="corridor-marker"></div>
+            </div>
+
+            <input id="rate-slider" class="rate-slider" type="range" min="0.5" max="3.0" step="0.05" value="1.5" aria-label="Terms of Trade Coffee per Laptop">
+            <div class="slider-ticks">
+              <span>0.5 ☕</span>
+              <span id="win-range-label" style="color: var(--green);">Win-Win: 1.0 – 2.0 ☕</span>
+              <span>3.0 ☕</span>
+            </div>
+          </div>
+
+          <div id="status-banner" class="status-banner warn">
+            <strong id="status-title">Solo Production</strong>
+            <span id="status-hint">Specialize both islands to unlock trade routes!</span>
+          </div>
+        </div>
+
+        <!-- Island B: Beanbay -->
+        <div id="card-island-b" class="deck-card island-b interactive">
+          <div class="card-header">
+            <h3 class="card-title">Beanbay (Island B)</h3>
+            <span id="oc-badge-b" class="oc-badge">1 💻 = 2.00 ☕</span>
+          </div>
+          <div class="island-body-row">
+            <div class="ppf-wrap"><canvas id="ppf-canvas-b"></canvas></div>
+            <div class="island-controls">
+              <div>
+                <div class="spec-label">Specialize In:</div>
+                <div class="spec-group" data-island="B">
+                  <button class="spec-btn active" data-spec="solo" type="button">Solo (50/50)</button>
+                  <button class="spec-btn" data-spec="laptops" type="button">💻 Laptops</button>
+                  <button class="spec-btn" data-spec="coffee" type="button">☕ Coffee</button>
+                </div>
+              </div>
+              <div class="meter-row">
+                <span id="cons-b">5💻 · 10☕</span>
+                <span id="gain-b" class="gain-tag neutral">Solo</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Concept Explanation Modal -->
+  <div id="concept-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <img class="modal-avatar" src="assets/sprites/economist_portrait.png" alt="Economist Guide">
+        <div>
+          <span id="concept-badge" class="modal-badge">New Concept</span>
+          <h2 id="concept-title">Welcome!</h2>
+        </div>
+      </div>
+      <p id="concept-body" class="modal-body"></p>
+      <div id="concept-tip" class="modal-tip"></div>
+      <div class="modal-footer">
+        <button id="btn-concept-ok" class="primary-cta" style="font-size: 17px; padding: 9px 22px; min-height: 44px;" type="button">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Econ Glossary Modal -->
+  <div id="glossary-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <img class="modal-avatar" src="assets/sprites/economist_portrait.png" alt="Economist Guide">
+        <div>
+          <span class="modal-badge" style="background: var(--teal);">K–12 Reference</span>
+          <h2>Econ Glossary</h2>
+        </div>
+      </div>
+      <div id="glossary-list" class="glossary-list"></div>
+      <div class="modal-footer">
+        <button id="btn-glossary-close" class="primary-cta" style="font-size: 17px; padding: 9px 22px; min-height: 44px;" type="button">Back to Harbor</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quarter Clear / Victory Modal -->
+  <div id="summary-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box" style="text-align: center;">
+      <span id="summary-badge" class="modal-badge" style="background: var(--green);">Quarter Complete!</span>
+      <h2 id="summary-title" style="margin-top: 6px;">Harbor Prosperity Unlocked!</h2>
+      <p id="summary-body" class="modal-body" style="margin-top: 8px;"></p>
+      <div class="summary-grid">
+        <div class="summary-box">
+          <div id="sum-gain-a" class="summary-val">+0%</div>
+          <div class="summary-lbl">Techhaven Beyond Solo PPF</div>
+        </div>
+        <div class="summary-box">
+          <div id="sum-gain-b" class="summary-val">+0%</div>
+          <div class="summary-lbl">Beanbay Beyond Solo PPF</div>
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content: center;">
+        <button id="btn-summary-next" class="primary-cta" style="font-size: 19px; padding: 10px 26px; min-height: 48px;" type="button">Next Quarter →</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

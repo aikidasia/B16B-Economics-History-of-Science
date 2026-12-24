@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Supply &amp; Demand Plaza</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body class="screen-title">
+  <!-- Live Shared-Screen App Shell -->
+  <div id="app-shell">
+    <!-- Docked Non-Overlapping Interactive Tutorial Banner -->
+    <div id="tutorial-banner" class="tutorial-banner hidden" role="region" aria-label="Guided Tutorial">
+      <div class="tut-banner-left">
+        <span class="tut-step-pill" id="tut-step-pill">Step 1 of 6</span>
+        <strong id="tut-title">Welcome to Supply &amp; Demand Plaza!</strong>
+        <span id="tut-body" class="tut-banner-copy">Explanation text.</span>
+      </div>
+      <div class="tut-banner-actions">
+        <button type="button" id="btn-tut-prev" class="tut-btn secondary">Back</button>
+        <button type="button" id="btn-tut-next" class="tut-btn primary">Next →</button>
+        <button type="button" id="btn-tut-skip" class="tut-skip-btn">Skip</button>
+      </div>
+    </div>
+
+    <!-- Left / Top Pane: Vibrant 2D Top-Down Market Plaza -->
+    <section id="plaza-stage" aria-label="Neighborhood Market Plaza">
+      <div id="plaza-canvas-host"></div>
+
+      <!-- Compact Top Plaza HUD Strip (clear of top-left host menu on phones) -->
+      <div class="plaza-hud-top">
+        <div class="plaza-pill" id="hud-day-badge">
+          <span class="pill-label">DAY</span>
+          <span class="pill-val mono" id="day-number">1</span>
+        </div>
+        <div class="plaza-pill" id="hud-score-badge">
+          <span class="pill-label">SCORE</span>
+          <span class="pill-val mono" id="score-number">0</span>
+        </div>
+        <div class="plaza-pill weather-pill" id="hud-weather-badge">
+          <span id="weather-icon">☀️</span>
+          <span id="weather-label">Sunny</span>
+        </div>
+        <div class="plaza-actions">
+          <button id="btn-glossary" class="icon-btn" title="Economics Glossary" aria-label="Economics Glossary">📖</button>
+          <button id="btn-tutorial" class="icon-btn" title="Replay Guided Tutorial" aria-label="Replay Guided Tutorial">?</button>
+          <button id="btn-mute" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        </div>
+      </div>
+
+      <!-- Bottom Plaza Status Strip -->
+      <div class="plaza-hud-bottom">
+        <div class="stall-caption">
+          <span class="stall-name" id="plaza-stall-name">Gourmet Strawberries</span>
+          <span class="elasticity-badge elastic" id="plaza-elasticity-badge">Elastic Good</span>
+        </div>
+        <div class="plaza-live-counts">
+          <span class="count-chip">🛒 <strong id="plaza-traded-count" class="mono">50</strong> sold</span>
+          <span class="count-chip" id="plaza-imbalance-chip">⚖️ Balanced</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right / Bottom Pane: Live Supply & Demand Infographic Dashboard -->
+    <aside id="dashboard-pane" aria-label="Supply and Demand Dashboard">
+      <!-- Goods Switcher -->
+      <div class="dash-section goods-bar" id="goods-selector" role="tablist" aria-label="Select Market Good">
+        <!-- Populated by UIController -->
+      </div>
+
+      <!-- Graphical Alert Banner -->
+      <div id="alert-banner" class="alert-banner balanced" role="status" aria-live="polite">
+        <span class="alert-dot"></span>
+        <span id="alert-text">Market in Equilibrium! Supply matches Demand with zero waste.</span>
+      </div>
+
+      <!-- Live Interactive SVG Supply & Demand Graph -->
+      <div class="graph-card" id="graph-card">
+        <div class="graph-header">
+          <div class="graph-title-group">
+            <h2 class="graph-title">Live Market Graph</h2>
+            <span class="graph-hint" id="graph-drag-hint">Equilibrium clears the market</span>
+          </div>
+          <div class="kpi-strip">
+            <div class="kpi-chip eq">
+              <span class="kpi-lbl">Eq. P*</span>
+              <span class="kpi-num mono" id="kpi-eq-price">$8.00</span>
+            </div>
+            <div class="kpi-chip eff">
+              <span class="kpi-lbl">Efficiency</span>
+              <span class="kpi-num mono" id="kpi-efficiency">100%</span>
+            </div>
+            <div class="kpi-chip dwl">
+              <span class="kpi-lbl">DWL</span>
+              <span class="kpi-num mono" id="kpi-dwl">$0</span>
+            </div>
+          </div>
+        </div>
+        <div class="svg-wrap" id="svg-wrap">
+          <svg id="econ-graph" viewBox="0 0 460 285" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Supply and Demand Curve Graph"></svg>
+        </div>
+      </div>
+
+      <!-- Regulator Policy Controls -->
+      <div class="dash-section control-card" id="policy-panel">
+        <div class="control-row-head">
+          <span class="control-label">Price Policy</span>
+          <div class="segmented" id="policy-modes" role="group" aria-label="Price Policy Mode">
+            <button type="button" class="seg-btn active" data-mode="free">Free Market</button>
+            <button type="button" class="seg-btn" data-mode="ceiling">Price Ceiling</button>
+            <button type="button" class="seg-btn" data-mode="floor">Price Floor</button>
+          </div>
+        </div>
+        <div class="slider-row" id="price-slider-row">
+          <label for="price-slider" class="slider-label">
+            <span id="price-slider-title">Market Price</span>
+            <strong class="mono price-readout" id="price-readout">$8.00</strong>
+          </label>
+          <input type="range" id="price-slider" min="1" max="20" step="0.5" value="8" disabled>
+          <div class="slider-sub" id="price-binding-note">Free market automatically settles at Equilibrium P*.</div>
+        </div>
+      </div>
+
+      <!-- Market Shocks & Run Day Row -->
+      <div class="dash-section shocks-day-card" id="shocks-and-day">
+        <div class="shocks-block">
+          <span class="control-label">Market Events &amp; Weather</span>
+          <div class="shock-btns" id="shock-buttons">
+            <button type="button" class="shock-btn active" data-shock="normal">☀️ Normal</button>
+            <button type="button" class="shock-btn" data-shock="rainstorm">🌧️ Rainstorm</button>
+            <button type="button" class="shock-btn" data-shock="craze">🔥 Trendy Craze</button>
+            <button type="button" class="shock-btn" data-shock="harvest">🌾 Bumper Supply</button>
+          </div>
+        </div>
+        <button type="button" id="btn-run-day" class="run-day-btn">
+          <span class="run-day-main">Run Market Day</span>
+          <span class="run-day-sub">Resolve Crates &amp; Score</span>
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Contextual Concept Pop-up Card (Dismissible) -->
+  <div id="concept-toast" class="concept-toast hidden" role="dialog" aria-label="Economics Tip">
+    <div class="concept-header">
+      <span class="concept-badge" id="concept-badge">ECON TIP</span>
+      <button type="button" id="btn-close-concept" class="close-mini" aria-label="Close Tip">✕</button>
+    </div>
+    <h3 id="concept-title">What is a Price Ceiling?</h3>
+    <p id="concept-body">Plain language explanation goes here.</p>
+  </div>
+
+  <!-- Interactive Spotlight Highlight Ring (non-blocking) -->
+  <div id="tutorial-overlay" class="tutorial-overlay hidden" aria-hidden="true">
+    <div id="tutorial-spotlight" class="tutorial-spotlight"></div>
+  </div>
+
+  <!-- Day-End Summary Modal -->
+  <div id="day-report-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Daily Market Report">
+    <div class="modal-card report-card">
+      <div class="report-badge" id="report-day-badge">DAY 1 COMPLETE</div>
+      <h2 id="report-headline">Smooth Equilibrium Day!</h2>
+      <p id="report-sub" class="report-sub">Market summary details.</p>
+      <div class="report-metrics">
+        <div class="r-metric">
+          <span class="r-lbl">Satisfaction</span>
+          <strong class="mono" id="rep-satisfaction">96%</strong>
+        </div>
+        <div class="r-metric">
+          <span class="r-lbl">Efficiency</span>
+          <strong class="mono" id="rep-efficiency">100%</strong>
+        </div>
+        <div class="r-metric">
+          <span class="r-lbl">Imbalance</span>
+          <strong class="mono" id="rep-imbalance">0 units</strong>
+        </div>
+        <div class="r-metric">
+          <span class="r-lbl">Day Points</span>
+          <strong class="mono accent" id="rep-points">+100</strong>
+        </div>
+      </div>
+      <div class="report-takeaway" id="report-takeaway">
+        <strong>Real-World Takeaway:</strong> ...
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="btn-next-day" class="primary-cta">Start Next Day →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Glossary Modal -->
+  <div id="glossary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Economics Glossary">
+    <div class="modal-card glossary-card">
+      <div class="glossary-head">
+        <h2>Market Regulator's Pocket Guide</h2>
+        <button type="button" id="btn-close-glossary" class="close-mini" aria-label="Close Glossary">✕</button>
+      </div>
+      <div class="glossary-list" id="glossary-list"></div>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay (Over Live Animated Plaza!) -->
+  <div id="title-overlay" class="title-overlay">
+    <div class="title-card">
+      <div class="title-eyebrow">MICROECONOMICS SIMULATOR</div>
+      <h1 class="game-title">Supply &amp; Demand<br><span>Plaza</span></h1>
+      <p class="title-desc">
+        Run a bustling neighborhood market! Compare <strong>elastic treats</strong> and <strong>inelastic essentials</strong>,
+        test price caps, weather storms, and watch live supply &amp; demand curves react in real time.
+      </p>
+      <div class="title-features">
+        <span>🍓 Farmers Market &amp; Housing</span>
+        <span>📈 Live DWL Graph</span>
+        <span>🎓 Guided K–12 Tour</span>
+      </div>
+      <button type="button" id="btn-start-game" class="start-cta" disabled>Loading Plaza…</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

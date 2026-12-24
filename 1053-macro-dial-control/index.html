@@ -1,0 +1,1244 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Macro Dial Control — Central Statistics Bureau</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Varela Round';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-display: swap;
+    }
+
+    :root {
+      --navy-950: #0b1322;
+      --navy-900: #0f172a;
+      --navy-800: #162238;
+      --navy-700: #223252;
+      --cream-50: #fcfbf8;
+      --cream-100: #f4f1ea;
+      --cream-200: #e7e1d5;
+      --ink-900: #0f172a;
+      --ink-700: #334155;
+      --ink-500: #64748b;
+      --teal: #0d9488;
+      --emerald: #10b981;
+      --amber: #d97706;
+      --coral: #e11d48;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--navy-950);
+      color: var(--ink-900);
+      font-family: 'Varela Round', system-ui, -apple-system, sans-serif;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100dvh;
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+      overflow: hidden;
+    }
+
+    /* TOP BUREAU BAR */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 16px;
+      background: var(--navy-900);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      color: #f8fafc;
+      flex-shrink: 0;
+      min-height: 52px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-emblem {
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 17px;
+      letter-spacing: 0.04em;
+      color: #f8fafc;
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: #94a3b8;
+      display: block;
+      line-height: 1.1;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .hud-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 12px;
+      color: #e2e8f0;
+    }
+
+    .hud-pill strong {
+      font-family: 'Space Mono', monospace;
+      color: #34d399;
+      font-size: 13px;
+    }
+
+    .trust-stars {
+      color: #fbbf24;
+      letter-spacing: 1px;
+      font-size: 13px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      background: rgba(30, 41, 59, 0.95);
+      color: #f1f5f9;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 12px;
+      cursor: pointer;
+      min-height: 34px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .icon-btn:hover {
+      background: #273756;
+      border-color: #38bdf8;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* EVENT TICKER BAR */
+    .event-ribbon {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 16px;
+      background: #132038;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      color: #e2e8f0;
+      font-size: 12.5px;
+      flex-shrink: 0;
+    }
+
+    .event-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .event-badge {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 11px;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .event-badge.warn {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+
+    .event-badge.danger {
+      background: rgba(244, 63, 94, 0.2);
+      color: #fb7185;
+      border-color: rgba(244, 63, 94, 0.45);
+    }
+
+    .event-text {
+      color: #e2e8f0;
+      line-height: 1.25;
+      overflow-wrap: break-word;
+    }
+
+    .event-text strong {
+      color: #ffffff;
+      margin-right: 4px;
+    }
+
+    .toast-pill {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 11.5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* SYNCHRONIZED GAUGE DECK CANVAS */
+    .gauge-stage {
+      position: relative;
+      width: 100%;
+      height: 212px;
+      flex-shrink: 0;
+      background: #0d1628;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    #gauge-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* MOBILE PANEL TABS (hidden on wide desktop) */
+    .mobile-tabs {
+      display: none;
+      background: var(--navy-900);
+      padding: 6px 10px;
+      gap: 6px;
+      flex-shrink: 0;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .mobile-tab-btn {
+      flex: 1;
+      min-height: 44px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: var(--navy-800);
+      color: #cbd5e1;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .mobile-tab-btn.active {
+      background: var(--teal);
+      color: #ffffff;
+      border-color: #2dd4bf;
+    }
+
+    /* MAIN 3-COLUMN BUREAU DASHBOARD DECK */
+    .deck {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr 1.1fr;
+      gap: 12px;
+      padding: 10px 16px;
+      background: var(--navy-950);
+      overflow: hidden;
+    }
+
+    .card {
+      background: var(--cream-50);
+      border: 1px solid var(--cream-200);
+      border-radius: var(--radius-lg);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 0;
+      overflow-y: auto;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+      position: relative;
+    }
+
+    .card.highlight-ring {
+      outline: 3px solid var(--emerald);
+      outline-offset: 2px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--cream-200);
+      padding-bottom: 5px;
+      flex-shrink: 0;
+    }
+
+    .card-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 15px;
+      color: var(--ink-900);
+      letter-spacing: 0.02em;
+    }
+
+    .mini-tag {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #e2e8f0;
+      color: var(--ink-700);
+      white-space: nowrap;
+    }
+
+    .mini-tag.teal {
+      background: #ccfbf1;
+      color: #0f766e;
+    }
+
+    /* POLICY CONTROLS */
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      background: var(--cream-100);
+      border: 1px solid var(--cream-200);
+      border-radius: var(--radius-md);
+      padding: 6px 9px;
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.2px;
+      font-weight: 600;
+      color: var(--ink-900);
+    }
+
+    .val-readout {
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      color: var(--teal);
+    }
+
+    .val-readout.warn {
+      color: var(--amber);
+    }
+
+    .val-readout.danger {
+      color: var(--coral);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--teal);
+      height: 18px;
+      cursor: pointer;
+    }
+
+    .control-hint {
+      font-size: 10.8px;
+      color: var(--ink-500);
+      line-height: 1.2;
+    }
+
+    .control-hint.danger {
+      color: var(--coral);
+      font-weight: 600;
+    }
+
+    .fiscal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .fiscal-btn {
+      padding: 5px 7px;
+      min-height: 32px;
+      border-radius: 7px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--ink-700);
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 11.2px;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .fiscal-btn:hover {
+      border-color: var(--teal);
+    }
+
+    .fiscal-btn.active {
+      background: var(--navy-900);
+      color: #ffffff;
+      border-color: var(--navy-900);
+    }
+
+    .primary-cta {
+      margin-top: auto;
+      width: 100%;
+      min-height: 44px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0d9488, #10b981);
+      color: #ffffff;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 15px;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+      transition: transform 0.1s, filter 0.15s;
+    }
+
+    .primary-cta:hover {
+      filter: brightness(1.06);
+    }
+
+    .primary-cta:active {
+      transform: scale(0.98);
+    }
+
+    /* CPI SHOPPING BASKET */
+    .equation-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--navy-900);
+      color: #f8fafc;
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-family: 'Space Mono', monospace;
+      font-size: 11.5px;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .equation-bar span {
+      color: #94a3b8;
+      font-family: 'Varela Round', sans-serif;
+      font-size: 11px;
+    }
+
+    .sector-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sector-item {
+      background: var(--cream-100);
+      border: 1px solid var(--cream-200);
+      border-radius: 8px;
+      padding: 6px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .sector-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-900);
+    }
+
+    .sector-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'Space Mono', monospace;
+      font-size: 11.5px;
+    }
+
+    .price-chip {
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      background: #e2e8f0;
+      color: var(--ink-700);
+    }
+
+    .price-chip.hot {
+      background: #ffe4e6;
+      color: #be123c;
+    }
+
+    .price-chip.cool {
+      background: #d1fae5;
+      color: #047857;
+    }
+
+    .secondary-btn {
+      padding: 6px 10px;
+      min-height: 34px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--ink-700);
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+
+    .secondary-btn:hover {
+      border-color: var(--teal);
+      color: var(--teal);
+    }
+
+    /* LABOR MARKET WORKER CASE CARD */
+    .worker-box {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid var(--teal);
+      border-radius: 9px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .worker-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .worker-name {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 14px;
+      color: var(--ink-900);
+    }
+
+    .worker-loc {
+      font-size: 11px;
+      color: var(--ink-500);
+    }
+
+    .worker-story {
+      font-size: 12.2px;
+      color: var(--ink-700);
+      line-height: 1.35;
+    }
+
+    .step-label {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 11.5px;
+      color: var(--ink-500);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .choice-btn {
+      padding: 7px 6px;
+      min-height: 40px;
+      border-radius: 8px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--ink-900);
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 11.5px;
+      cursor: pointer;
+      line-height: 1.15;
+      transition: all 0.12s;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      border-color: var(--teal);
+      background: #f0fdfa;
+    }
+
+    .choice-btn.selected {
+      background: var(--navy-900);
+      color: #ffffff;
+      border-color: var(--navy-900);
+    }
+
+    .choice-btn.correct {
+      background: #d1fae5;
+      color: #065f46;
+      border-color: #10b981;
+    }
+
+    .choice-btn.wrong {
+      background: #ffe4e6;
+      color: #9f1239;
+      border-color: #f43f5e;
+    }
+
+    .choice-btn:disabled {
+      cursor: default;
+      opacity: 0.85;
+    }
+
+    .remedy-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .remedy-btn {
+      text-align: left;
+      padding: 7px 10px;
+      min-height: 38px;
+      border-radius: 8px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--ink-900);
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .remedy-btn strong {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 12px;
+    }
+
+    .remedy-btn:hover:not(:disabled) {
+      border-color: var(--teal);
+      background: #f0fdfa;
+    }
+
+    .case-feedback {
+      font-size: 12px;
+      line-height: 1.35;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #ecfdf5;
+      border: 1px solid #6ee7b7;
+      color: #065f46;
+    }
+
+    .case-feedback.wrong {
+      background: #fff1f2;
+      border-color: #fda4af;
+      color: #9f1239;
+    }
+
+    /* OVERLAYS & MODALS */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      background: rgba(9, 15, 28, 0.78);
+      backdrop-filter: blur(4px);
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    /* Title overlay lets live animated gauges shine above/behind without overlapping deck controls */
+    .overlay.title-overlay {
+      background: linear-gradient(180deg, rgba(11, 19, 34, 0.35) 0%, rgba(11, 19, 34, 0.86) 45%, rgba(11, 19, 34, 0.94) 100%);
+      align-items: center;
+      padding: 12px;
+    }
+
+    body.screen-title .deck,
+    body.screen-title .event-ribbon,
+    body.screen-title .mobile-tabs,
+    body.screen-title .top-bar {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    body.modal-open .deck,
+    body.modal-open .event-ribbon,
+    body.modal-open .top-bar {
+      pointer-events: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 540px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--cream-50);
+      color: var(--ink-900);
+      border-radius: 18px;
+      padding: 20px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      border: 2px solid rgba(16, 185, 129, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .title-card {
+      max-width: 540px;
+      text-align: center;
+      align-items: center;
+    }
+
+    .title-emblem {
+      width: 74px;
+      height: 74px;
+      object-fit: contain;
+    }
+
+    .title-h1 {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 30px;
+      color: var(--navy-900);
+      line-height: 1.1;
+    }
+
+    .title-sub {
+      font-size: 14px;
+      color: var(--ink-700);
+      line-height: 1.4;
+      max-width: 460px;
+    }
+
+    .feature-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .feature-pill {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: var(--navy-900);
+    }
+
+    .modal-badge {
+      display: inline-block;
+      align-self: flex-start;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #ccfbf1;
+      color: #0f766e;
+    }
+
+    .modal-title {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 20px;
+      color: var(--navy-900);
+    }
+
+    .modal-body {
+      font-size: 13.8px;
+      line-height: 1.48;
+      color: var(--ink-700);
+    }
+
+    .realworld-box {
+      background: #f0f9ff;
+      border-left: 4px solid #0284c7;
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 12.8px;
+      color: #0c4a6e;
+      line-height: 1.38;
+    }
+
+    .tip-box {
+      background: #ecfdf5;
+      border-left: 4px solid #10b981;
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 12.5px;
+      color: #065f46;
+    }
+
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .glossary-modal {
+      max-width: 680px;
+    }
+
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .glossary-item {
+      background: #ffffff;
+      border: 1px solid var(--cream-200);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .glossary-term {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 14px;
+      color: var(--navy-900);
+    }
+
+    .glossary-cat {
+      font-size: 10.5px;
+      color: var(--teal);
+      font-family: 'Chakra Petch', sans-serif;
+      text-transform: uppercase;
+    }
+
+    .glossary-def {
+      font-size: 12.3px;
+      color: var(--ink-700);
+      line-height: 1.38;
+    }
+
+    .glossary-ex {
+      font-size: 11.5px;
+      color: var(--ink-500);
+      font-style: italic;
+    }
+
+    .report-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      width: 100%;
+    }
+
+    .report-stat {
+      background: #ffffff;
+      border: 1px solid var(--cream-200);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .report-stat-val {
+      font-family: 'Space Mono', monospace;
+      font-size: 20px;
+      color: var(--teal);
+    }
+
+    .report-stat-lbl {
+      font-size: 11px;
+      color: var(--ink-500);
+      margin-top: 2px;
+    }
+
+    /* IN-FLOW TUTORIAL DOCK (zero overlap with dials or dashboard cards!) */
+    .tutorial-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 7px 16px;
+      background: #ecfdf5;
+      border-bottom: 2px solid var(--emerald);
+      color: var(--ink-900);
+      flex-shrink: 0;
+    }
+
+    .tutorial-banner.hidden {
+      display: none;
+    }
+
+    .tutorial-content {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+      flex-wrap: wrap;
+    }
+
+    .tutorial-step-pill {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--navy-900);
+      color: #34d399;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tutorial-copy {
+      font-size: 12.5px;
+      line-height: 1.3;
+      color: #064e3b;
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .tutorial-copy strong {
+      font-family: 'Chakra Petch', sans-serif;
+      color: var(--navy-900);
+      margin-right: 4px;
+    }
+
+    .tutorial-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* RESPONSIVE BREAKPOINTS */
+    @media (max-width: 960px) {
+      .brand-sub { display: none; }
+      .gauge-stage { height: 192px; }
+      .deck { gap: 8px; padding: 8px 10px; }
+      .card { padding: 9px; }
+    }
+
+    @media (max-width: 860px), (max-height: 460px) {
+      .top-bar { padding: 5px 10px; min-height: 42px; }
+      .brand-title { font-size: 14px; }
+      .brand-emblem { width: 24px; height: 24px; }
+      .hud-pill { padding: 3px 8px; font-size: 11px; }
+      .event-ribbon { padding: 4px 10px; font-size: 11px; }
+      .gauge-stage { height: 148px; }
+      .mobile-tabs { display: flex; }
+      .deck {
+        display: block;
+        padding: 6px 10px;
+      }
+      .card {
+        display: none;
+        height: 100%;
+      }
+      .card.mobile-active {
+        display: flex;
+      }
+      .glossary-grid { grid-template-columns: 1fr; }
+      .icon-btn { min-height: 36px; padding: 5px 8px; font-size: 11px; }
+      .tutorial-banner { padding: 5px 10px; gap: 6px; }
+      .tutorial-copy { font-size: 11.5px; }
+    }
+
+    @media (max-height: 460px) and (orientation: landscape) {
+      .top-bar { min-height: 36px; padding: 3px 10px; }
+      .event-ribbon { display: none; }
+      .gauge-stage { height: 118px; }
+      .mobile-tabs { padding: 4px 10px; }
+      .mobile-tab-btn { min-height: 32px; font-size: 12px; }
+      .deck { padding: 5px 10px; }
+      .title-card { padding: 12px 16px; gap: 6px; max-width: 480px; }
+      .title-emblem { width: 44px; height: 44px; }
+      .title-h1 { font-size: 21px; }
+      .title-sub { font-size: 12px; line-height: 1.3; }
+      .feature-pills { display: none; }
+      .primary-cta { min-height: 36px; font-size: 13.5px; }
+    }
+  </style>
+</head>
+<body class="screen-title">
+  <div id="app">
+    <header class="top-bar">
+      <div class="brand">
+        <img src="assets/emblem.png" alt="Central Statistics Bureau Emblem" class="brand-emblem">
+        <div>
+          <div class="brand-title">MACRO DIAL CONTROL</div>
+          <span class="brand-sub">Central Statistics Bureau</span>
+        </div>
+      </div>
+
+      <div class="hud-stats">
+        <div class="hud-pill">Term <strong id="hud-quarter">Y1 Q1 / 12</strong></div>
+        <div class="hud-pill">Score <strong id="hud-score">0</strong></div>
+        <div class="hud-pill">Trust <span id="hud-trust" class="trust-stars" aria-label="Bureau Trust">★★★★★</span></div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-glossary" class="icon-btn" type="button" title="Economic Glossary (G)">Glossary</button>
+        <button id="btn-tutorial" class="icon-btn" type="button" title="Replay Tutorial">Guide</button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound (M)">Sound: ON</button>
+      </div>
+    </header>
+
+    <div class="event-ribbon">
+      <div class="event-left">
+        <span id="event-badge" class="event-badge">Q1 REPORT</span>
+        <div id="event-text" class="event-text"><strong>Baseline Term:</strong> Keep all three dials inside their green target zones.</div>
+      </div>
+      <div id="toast-pill" class="toast-pill">Ready</div>
+    </div>
+
+    <section class="gauge-stage" aria-label="Synchronized Macroeconomic Gauges">
+      <canvas id="gauge-canvas"></canvas>
+    </section>
+
+    <!-- IN-FLOW INTERACTIVE TUTORIAL DOCK -->
+    <div id="tutorial-banner" class="tutorial-banner hidden" role="region" aria-label="Interactive Tutorial">
+      <div class="tutorial-content">
+        <span id="tut-step-pill" class="tutorial-step-pill">GUIDE 1/4</span>
+        <div class="tutorial-copy"><strong id="tut-title"></strong> <span id="tut-body"></span></div>
+      </div>
+      <div class="tutorial-btns">
+        <button id="btn-tut-prev" class="secondary-btn" type="button" style="min-height:30px;padding:3px 9px;">Back</button>
+        <button id="btn-tut-next" class="primary-cta" type="button" style="width:auto;padding:0 14px;min-height:30px;font-size:12px;margin-top:0;">Next →</button>
+        <button id="btn-tut-skip" class="secondary-btn" type="button" style="min-height:30px;padding:3px 9px;">Skip</button>
+      </div>
+    </div>
+
+    <nav class="mobile-tabs" aria-label="Dashboard Panels">
+      <button class="mobile-tab-btn active" data-tab="policy" type="button">Policy Levers</button>
+      <button class="mobile-tab-btn" data-tab="cpi" type="button">CPI Basket</button>
+      <button class="mobile-tab-btn" data-tab="labor" type="button">Labor Desk</button>
+    </nav>
+
+    <main class="deck">
+      <!-- PANEL 1: MACRO POLICY LEVERS -->
+      <section id="panel-policy" class="card mobile-active" aria-label="Macro Policy Levers">
+        <div class="card-head">
+          <h2 class="card-title">Policy Levers</h2>
+          <span id="capacity-tag" class="mini-tag teal">Capacity: 2.8%</span>
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slider-rate">Central Bank Interest Rate</label>
+            <span id="val-rate" class="val-readout">3.5%</span>
+          </div>
+          <input id="slider-rate" type="range" min="0" max="10" step="0.5" value="3.5">
+          <div id="hint-rate" class="control-hint">Raise rates to cool inflation; lower rates to boost jobs &amp; GDP.</div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <label for="slider-money">Money Supply Growth</label>
+            <span id="val-money" class="val-readout">3.0%</span>
+          </div>
+          <input id="slider-money" type="range" min="0" max="12" step="0.5" value="3.0">
+          <div id="hint-money" class="control-hint">Balanced with real production capacity.</div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-row">
+            <span>Fiscal Policy Stance</span>
+            <span id="val-fiscal" class="val-readout">Balanced</span>
+          </div>
+          <div class="fiscal-grid" id="fiscal-buttons">
+            <button type="button" class="fiscal-btn" data-fiscal="austerity">Austerity (-2%)</button>
+            <button type="button" class="fiscal-btn active" data-fiscal="balanced">Balanced (0%)</button>
+            <button type="button" class="fiscal-btn" data-fiscal="stimulus">Stimulus (+2%)</button>
+            <button type="button" class="fiscal-btn" data-fiscal="surge">Surge (+4%)</button>
+          </div>
+        </div>
+
+        <button id="btn-advance" class="primary-cta" type="button">Advance to Next Quarter →</button>
+      </section>
+
+      <!-- PANEL 2: CPI SHOPPING BASKET -->
+      <section id="panel-cpi" class="card" aria-label="CPI Shopping Basket Weights">
+        <div class="card-head">
+          <h2 class="card-title">CPI Shopping Basket</h2>
+          <button id="btn-reset-cpi" class="secondary-btn" type="button">Official Basket</button>
+        </div>
+
+        <div class="equation-bar" id="gdp-equation">
+          <div><span>Real GDP</span> <strong id="eq-real">+2.6%</strong> = <span>Nom</span> <strong id="eq-nom">+4.9%</strong> − <span>CPI</span> <strong id="eq-cpi">2.3%</strong></div>
+        </div>
+
+        <div id="sector-list" class="sector-list"></div>
+      </section>
+
+      <!-- PANEL 3: LABOR MARKET DESK -->
+      <section id="panel-labor" class="card" aria-label="Labor Market Classification Desk">
+        <div class="card-head">
+          <h2 class="card-title">Labor Market Desk</h2>
+          <span id="zones-tag" class="mini-tag teal">Enterprise Zones: 0</span>
+        </div>
+
+        <div class="worker-box">
+          <div class="worker-header">
+            <span id="worker-name" class="worker-name">Maya Lin</span>
+            <span id="worker-loc" class="worker-loc">Junior Designer • Metro Center</span>
+          </div>
+          <p id="worker-story" class="worker-story"></p>
+        </div>
+
+        <div class="step-label">1. Classify Unemployment Type</div>
+        <div class="choice-grid" id="unemp-type-btns">
+          <button type="button" class="choice-btn" data-utype="frictional">Frictional</button>
+          <button type="button" class="choice-btn" data-utype="structural">Structural</button>
+          <button type="button" class="choice-btn" data-utype="cyclical">Cyclical</button>
+        </div>
+
+        <div class="step-label">2. Select Targeted Remedy</div>
+        <div class="remedy-list" id="remedy-btns">
+          <button type="button" class="remedy-btn" data-remedy="job_portal">
+            <strong>Job-Matching Portal</strong>
+            <span>Career counseling</span>
+          </button>
+          <button type="button" class="remedy-btn" data-remedy="enterprise_zone">
+            <strong>Regional Enterprise Zone</strong>
+            <span>Retraining &amp; tax credits</span>
+          </button>
+          <button type="button" class="remedy-btn" data-remedy="demand_boost">
+            <strong>Demand Stimulus Boost</strong>
+            <span>Rehire cyclical layoffs</span>
+          </button>
+        </div>
+
+        <div id="case-feedback" class="case-feedback" style="display:none;"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="overlay-title" class="overlay title-overlay" role="dialog" aria-modal="true" aria-label="Start Macro Dial Control">
+    <div class="modal-card title-card">
+      <img src="assets/emblem.png" alt="Central Statistics Bureau" class="title-emblem">
+      <h1 class="title-h1">MACRO DIAL CONTROL</h1>
+      <p class="title-sub">
+        Step into the Central Statistics Bureau! Balance <strong>Real GDP Growth</strong>, <strong>CPI Inflation</strong>, and <strong>Unemployment</strong> across 12 quarters using interest rates, CPI basket weights, and targeted job remedies.
+      </p>
+      <div class="feature-pills">
+        <span class="feature-pill">Real vs. Nominal GDP</span>
+        <span class="feature-pill">CPI Shopping Basket</span>
+        <span class="feature-pill">Enterprise Zones</span>
+        <span class="feature-pill">K–12 Glossary</span>
+      </div>
+      <div id="title-highscore" style="font-family:'Space Mono',monospace;font-size:12px;color:#0f766e;"></div>
+      <button id="btn-start" class="primary-cta" type="button" style="max-width:280px;">Start Bureau Term</button>
+    </div>
+  </div>
+
+  <!-- EDUCATIONAL CONCEPT POPUP -->
+  <div id="overlay-concept" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Economics Concept Explanation">
+    <div class="modal-card">
+      <span id="concept-badge" class="modal-badge">Core Concept</span>
+      <h3 id="concept-title" class="modal-title"></h3>
+      <p id="concept-summary" class="modal-body"></p>
+      <div class="realworld-box"><strong>Real-World Connection:</strong> <span id="concept-realworld"></span></div>
+      <div class="tip-box"><strong>Analyst Tip:</strong> <span id="concept-tip"></span></div>
+      <div class="modal-actions">
+        <button id="btn-concept-ok" class="primary-cta" type="button" style="width:auto;padding:0 22px;min-height:40px;">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GLOSSARY MODAL -->
+  <div id="overlay-glossary" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Macroeconomics Glossary">
+    <div class="modal-card glossary-modal">
+      <div class="card-head" style="border-bottom:1px solid #e7e1d5;padding-bottom:8px;">
+        <h3 class="modal-title">K–12 Macroeconomics Glossary</h3>
+        <button id="btn-glossary-close" class="secondary-btn" type="button">Close</button>
+      </div>
+      <div id="glossary-grid" class="glossary-grid"></div>
+    </div>
+  </div>
+
+  <!-- END-OF-TERM / GAMEOVER REPORT CARD -->
+  <div id="overlay-end" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Term Report Card">
+    <div class="modal-card title-card">
+      <span id="end-badge" class="modal-badge">Term Complete</span>
+      <h2 id="end-title" class="title-h1" style="font-size:26px;">Chief Economist Report</h2>
+      <p id="end-summary" class="title-sub"></p>
+      <div class="report-stats">
+        <div class="report-stat">
+          <div id="end-score" class="report-stat-val">0</div>
+          <div class="report-stat-lbl">Stability Score</div>
+        </div>
+        <div class="report-stat">
+          <div id="end-cases" class="report-stat-val">0/12</div>
+          <div class="report-stat-lbl">Cases Solved</div>
+        </div>
+        <div class="report-stat">
+          <div id="end-zones" class="report-stat-val">0</div>
+          <div class="report-stat-lbl">Enterprise Zones</div>
+        </div>
+      </div>
+      <div id="end-grade" class="tip-box" style="width:100%;text-align:left;"></div>
+      <button id="btn-restart" class="primary-cta" type="button" style="max-width:260px;">Start New Term</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
